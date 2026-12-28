@@ -5,6 +5,7 @@ import Meals from './Meals';
 import Health from './Health';
 import House from './House';
 import Events from './Events';
+import Spirit from './Spirit';
 import Dressing from './Dressing';
 import Settings from './Settings';
 import { useStore, storageError } from './store';
@@ -15,6 +16,7 @@ const ICONS: Record<string, string> = {
   agenda: 'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5',
   meals: 'M7 3v18M4.500 3v5a2.500 2.500 0 0 0 5 0V3M17 21V3c-2.200 1.400-3.300 4-3.300 9H17',
   events: 'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7C9 7 7 6 7.500 4.500S11 3.500 12 7c1-3.500 4-4 4.500-2.500S15 7 12 7',
+  spirit: 'M19 14.500A8 8 0 0 1 9.500 5 8 8 0 1 0 19 14.500z',
   house: 'M3 11 12 4l9 7M6 10v10h12V10M10 20v-5h4v5',
   health: 'M12 20s-8-4.700-8-10.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8 2.500C20 15.300 12 20 12 20zM6 12.500h3l1.500-2.500 3 5 1.500-2.500h3',
   dressing: 'M12 8V7a2 2 0 1 1 2-2M12 8l9 7H3z',
@@ -26,7 +28,7 @@ const ICONS: Record<string, string> = {
 const GROUPS = [
   { name: 'quotidien', icon: 'day', tabs: [['home', 'Accueil'], ['agenda', 'Agenda']] },
   { name: 'foyer', icon: 'home', tabs: [['house', 'Maison'], ['meals', 'Repas'], ['health', 'Santé'], ['events', 'Événements']] },
-  { name: 'pour moi', icon: 'me', tabs: [['dressing', 'Dressing'], ['settings', 'Réglages']] },
+  { name: 'pour moi', icon: 'me', tabs: [['dressing', 'Dressing'], ['spirit', 'Spirituel'], ['settings', 'Réglages']] },
 ];
 const Budget = () => <a className="ibudget" href="https://app.arjbstudio.fr" target="_blank" rel="noopener noreferrer"><img src="/ibudget.png" alt="" />iBudgetAll</a>;
 const Icon = ({ id }: { id: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[id]} /></svg>;
@@ -51,6 +53,7 @@ export default function App() {
         {tab === 'meals' && <Meals />}
         {tab === 'house' && <House />}
         {tab === 'events' && <Events />}
+        {tab === 'spirit' && <Spirit />}
         {tab === 'health' && <Health />}
         {tab === 'dressing' && <Dressing />}
         {tab === 'settings' && <Settings />}

@@ -201,3 +201,25 @@ a.btn.go{color:#FBF8F1}
 .gauge div{display:flex;justify-content:space-between;gap:8px}
 .gauge i{display:block;height:6px;border-radius:3px;background:#B18B68}
 textarea{padding:10px 12px}
+.moonbig{text-align:center;padding:22px 16px;margin-bottom:12px;border-radius:28px;background:linear-gradient(160deg,#252a40,#4a3f57);color:#F4ECDC}
+.moonbig svg{filter:drop-shadow(0 0 16px rgba(227,196,126,.45))}
+.moonbig .serif{font-size:28px}
+.moonbig p{margin:4px 0 0;font-size:13px}
+.boxart{display:block;height:150px;max-width:100%;object-fit:contain;margin:0 auto 10px;border-radius:8px}
+.oracle{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:150px;height:230px;margin:0 auto 10px;border-radius:18px;background:linear-gradient(160deg,#2b3050,#55436a);color:#e3c47e;border:2px solid #B18B68}
+.oracle b{font:500 56px var(--serif)}
+.oracle span{font-size:11px;padding:0 10px}
+.oracle.drawn{background:#FBF8F1;color:var(--ink)}
+.pendulum{display:flex;justify-content:center;width:100%;height:190px;overflow:hidden;border:0;background:transparent;padding:0}
+.pendulum:hover{background:transparent}
+.pendulum span{position:relative;width:2px;height:140px;background:#8a6a45;transform-origin:top center}
+.pendulum i{position:absolute;left:-13px;bottom:-34px;width:28px;height:40px;background:linear-gradient(135deg,#cbb6dd,#6d5286);clip-path:polygon(50% 100%,0 30%,50% 0,100% 30%)}
+.pendulum .swing{animation:pdl 2.6s ease-in-out infinite}
+@keyframes pdl{0%,100%{transform:rotate(22deg)}50%{transform:rotate(-22deg)}}
+@media (prefers-reduced-motion:reduce){.pendulum .swing{animation:none}}
+.decks{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.deck{display:flex;flex-direction:column;gap:5px;text-align:center;font-size:12px}
+.deck img{width:100%;height:180px;object-fit:contain}
+.deck b{font-weight:500}
+.deck .nobox{height:180px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:10px;border-radius:10px;color:#F4ECDC;font:500 15px var(--serif)}
+.glyph{font-size:28px;width:40px;text-align:center;color:#8a6a45}

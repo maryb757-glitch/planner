@@ -22,3 +22,11 @@ export function weekNumber(d: Date) {
   return Math.ceil(((x.getTime() - Date.UTC(x.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7);
 }
 export const dayNumber = (d: Date) => Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 0)) / 864e5);
+
+/** the coming quarters, to within about half a day */
+export function phases(count: number, now = new Date()) {
+  const names = ['Nouvelle lune', 'Premier quartier', 'Pleine lune', 'Dernier quartier'];
+  const age = (((now.getTime() - NEW) / 864e5) % MONTH + MONTH) % MONTH;
+  const q = Math.floor(age / (MONTH / 4)) + 1;
+  return Array.from({ length: count }, (_, i) => ({ name: names[(q + i) % 4], date: new Date(now.getTime() + ((q + i) * MONTH / 4 - age) * 864e5) }));
+}
