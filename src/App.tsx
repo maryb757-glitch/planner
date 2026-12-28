@@ -1,33 +1,51 @@
 import { useState } from 'react';
 import Home from './Home';
 import Agenda from './Agenda';
+import Meals from './Meals';
 import Dressing from './Dressing';
 import Settings from './Settings';
 import { useStore, storageError } from './store';
 
-const TABS = [
-  ['home', 'Accueil', 'M3 11l9-8 9 8M5 10v10h14V10'],
-  ['agenda', 'Agenda', 'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5'],
-  ['dressing', 'Dressing', 'M12 8V7a2 2 0 1 1 2-2M12 8l9 7H3z'],
-  ['settings', 'Réglages', 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2'],
-] as const;
+const ICONS: Record<string, string> = {
+  home: 'M3 11l9-8 9 8M5 10v10h14V10',
+  agenda: 'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5',
+  meals: 'M7 3v18M4.500 3v5a2.500 2.500 0 0 0 5 0V3M17 21V3c-2.200 1.400-3.300 4-3.300 9H17',
+  dressing: 'M12 8V7a2 2 0 1 1 2-2M12 8l9 7H3z',
+  settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
+  day: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100',
+  me: 'M12 20s-8-4.700-8-10.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8 2.500C20 15.300 12 20 12 20z',
+};
+// three families, as in the mock-up ; the next sections are added here
+const GROUPS = [
+  { name: 'quotidien', icon: 'day', tabs: [['home', 'Accueil'], ['agenda', 'Agenda']] },
+  { name: 'foyer', icon: 'home', tabs: [['meals', 'Repas']] },
+  { name: 'pour moi', icon: 'me', tabs: [['dressing', 'Dressing'], ['settings', 'Réglages']] },
+];
+const Icon = ({ id }: { id: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[id]} /></svg>;
 
 export default function App() {
   useStore();
   const [tab, setTab] = useState<string>('home');
+  const [open, setOpen] = useState('');
+  const go = (id: string) => { setTab(id); setOpen(''); scrollTo(0, 0); };
+  const group = GROUPS.find(g => g.name === open);
   return (
     <>
       <main className="page">
         {storageError && <p className="alert">{storageError}</p>}
-        {tab === 'home' && <Home go={setTab} />}
+        <a className="budget" href="https://app.arjbstudio.fr" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir mon budget (iBudgetAll)">iB</a>
+        {tab === 'home' && <Home go={go} />}
         {tab === 'agenda' && <Agenda />}
+        {tab === 'meals' && <Meals />}
         {tab === 'dressing' && <Dressing />}
         {tab === 'settings' && <Settings />}
       </main>
-      <nav className="bar">
-        {TABS.map(([id, name, d]) => (
-          <button key={id} aria-current={tab === id} onClick={() => { setTab(id); scrollTo(0, 0); }}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>{name}
+      {group && <div className="shade" onClick={() => setOpen('')} />}
+      <nav className="bar" aria-label="Rubriques">
+        {group && <div className="pop">{group.tabs.map(([id, name]) => <button key={id} aria-current={tab === id} onClick={() => go(id)}><Icon id={id} />{name}</button>)}</div>}
+        {GROUPS.map(g => (
+          <button key={g.name} className="family" aria-expanded={open === g.name} aria-current={g.tabs.some(t => t[0] === tab)} onClick={() => setOpen(open === g.name ? '' : g.name)}>
+            <Icon id={g.icon} />{g.name}
           </button>
         ))}
       </nav>
