@@ -7,6 +7,7 @@ import House from './House';
 import Events from './Events';
 import Spirit from './Spirit';
 import Culture from './Culture';
+import Life from './Life';
 import Dressing from './Dressing';
 import Settings from './Settings';
 import { useStore, storageError } from './store';
@@ -19,6 +20,7 @@ const ICONS: Record<string, string> = {
   events: 'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7C9 7 7 6 7.500 4.500S11 3.500 12 7c1-3.500 4-4 4.500-2.500S15 7 12 7',
   spirit: 'M19 14.500A8 8 0 0 1 9.500 5 8 8 0 1 0 19 14.500z',
   culture: 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13',
+  life: 'M12 21v-6M12 15c-4 0-6-2.500-6-5.500S8.500 4 12 3c3.500 1 6 3.500 6 6.500S16 15 12 15z',
   house: 'M3 11 12 4l9 7M6 10v10h12V10M10 20v-5h4v5',
   health: 'M12 20s-8-4.700-8-10.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8 2.500C20 15.300 12 20 12 20zM6 12.500h3l1.500-2.500 3 5 1.500-2.500h3',
   dressing: 'M12 8V7a2 2 0 1 1 2-2M12 8l9 7H3z',
@@ -30,7 +32,7 @@ const ICONS: Record<string, string> = {
 const GROUPS = [
   { name: 'quotidien', icon: 'day', tabs: [['home', 'Accueil'], ['agenda', 'Agenda']] },
   { name: 'foyer', icon: 'home', tabs: [['house', 'Maison'], ['meals', 'Repas'], ['health', 'Santé'], ['events', 'Événements']] },
-  { name: 'pour moi', icon: 'me', tabs: [['dressing', 'Dressing'], ['spirit', 'Spirituel'], ['culture', 'Culture'], ['settings', 'Réglages']] },
+  { name: 'pour moi', icon: 'me', tabs: [['dressing', 'Dressing'], ['spirit', 'Spirituel'], ['culture', 'Culture'], ['life', 'Ma vie'], ['settings', 'Réglages']] },
 ];
 const Budget = () => <a className="ibudget" href="https://app.arjbstudio.fr" target="_blank" rel="noopener noreferrer"><img src="/ibudget.png" alt="" />iBudgetAll</a>;
 const Icon = ({ id }: { id: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[id]} /></svg>;
@@ -57,6 +59,7 @@ export default function App() {
         {tab === 'events' && <Events />}
         {tab === 'spirit' && <Spirit />}
         {tab === 'culture' && <Culture />}
+        {tab === 'life' && <Life />}
         {tab === 'health' && <Health />}
         {tab === 'dressing' && <Dressing />}
         {tab === 'settings' && <Settings />}
