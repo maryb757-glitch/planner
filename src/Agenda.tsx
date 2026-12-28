@@ -2,23 +2,59 @@ import { useState } from 'react';
 import { newId, put, remove } from './store';
 import { addDays, eventsOn, fmt, holidayOn, iso, members, parse, slotsFor, type Event, type Member, type Slot } from './days';
 import { Sheet } from './ui';
+import { calOn, message, removeCal, saveCal, span, useICloud, type CalEvent, type ICloud } from './icloud';
 
 const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
 
-function EventForm({ value, close }: { value: Event; close: () => void }) {
+type Edit = { local: Event; apple?: CalEvent };
+
+function EventForm({ value, apple, ical, close }: { value: Event; apple?: CalEvent; ical: ICloud; close: () => void }) {
+  const writable = ical.calendars.filter(c => c.writable);
+  const start = apple ? span(apple) : null;
   const [e, setE] = useState(value);
+  const [endDate, setEndDate] = useState(start?.last ?? '');
+  const [endTime, setEndTime] = useState(start?.endTime ?? '');
+  const exists = !!apple || !!value.title;
+  const remembered = localStorage.getItem('calendar');
+  const [calendar, setCalendar] = useState(() => apple?.cal ?? (exists || !ical.connected ? '' : remembered !== null && (remembered === '' || writable.some(c => c.url === remembered)) ? remembered : writable[0]?.url ?? ''));
+  const [busy, setBusy] = useState(false), [error, setError] = useState('');
   const set = (p: Partial<Event>) => setE({ ...e, ...p });
+  const readOnly = !!apple && !apple.editable;
+  const run = async (action: () => Promise<void>) => { setBusy(true); setError(''); try { await action(); close(); } catch (x) { setError(message(x)); setBusy(false); } };
+  const submit = () => {
+    if (!e.title.trim()) return;
+    const event = { title: e.title.trim(), date: e.date, time: e.time, endDate: endDate < e.date ? e.date : endDate, endTime: e.time ? endTime : '', repeat: e.repeat };
+    if (apple) return run(() => saveCal({ event, href: apple.href, etag: apple.etag }));
+    if (!exists) localStorage.setItem('calendar', calendar);
+    if (calendar) return run(async () => { await saveCal({ event, calendar }); if (value.title) remove('events', value.id); });
+    const { id, ...data } = e; put('events', id, data); close();
+  };
+  if (readOnly) return (
+    <Sheet title={apple!.title} close={close}>
+      <p>{fmt(parse(start!.first), { weekday: 'long', day: 'numeric', month: 'long' })}{start!.time && `, ${start!.time} à ${start!.endTime}`}</p>
+      {apple!.place && <p>{apple!.place}</p>}
+      <p className="muted">{ical.calendars.find(c => c.url === apple!.cal)?.name}. Répétition, invitation ou calendrier en lecture seule : la modification se fait dans l’app Calendrier.</p>
+    </Sheet>
+  );
   return (
-    <Sheet title={value.title ? 'Modifier' : 'Nouveau rendez-vous'} close={close}>
-      <form onSubmit={x => { x.preventDefault(); if (!e.title.trim()) return; const { id, ...data } = e; put('events', id, data); close(); }}>
+    <Sheet title={exists ? 'Modifier' : 'Nouveau rendez-vous'} close={close}>
+      <form onSubmit={x => { x.preventDefault(); submit(); }}>
         <input aria-label="Titre" placeholder="Titre" value={e.title} onChange={x => set({ title: x.target.value })} />
         <input aria-label="Date" type="date" value={e.date} onChange={x => x.target.value && set({ date: x.target.value })} />
         <input aria-label="Heure" type="time" value={e.time} onChange={x => set({ time: x.target.value })} />
-        <select aria-label="Pour qui" value={e.who} onChange={x => set({ who: x.target.value })}><option value="">Toute la famille</option>{members().map(m => <option key={m.id}>{m.name}</option>)}</select>
-        <select aria-label="Répétition" value={e.repeat} onChange={x => set({ repeat: x.target.value as Event['repeat'] })}><option value="">Une seule fois</option><option value="week">Chaque semaine</option><option value="month">Chaque mois</option><option value="year">Chaque année</option></select>
-        <button className="go wide" type="submit">Enregistrer</button>
+        {writable.length > 0 && !apple && <select aria-label="Calendrier" value={calendar} onChange={x => setCalendar(x.target.value)}><option value="">Planner seulement</option>{writable.map(c => <option key={c.url} value={c.url}>{c.name}</option>)}</select>}
+        {calendar ? <>
+          {e.time && <label className="muted">Heure de fin<input type="time" value={endTime} onChange={x => setEndTime(x.target.value)} /></label>}
+          <label className="muted">Date de fin<input type="date" min={e.date} value={endDate < e.date ? e.date : endDate} onChange={x => setEndDate(x.target.value)} /></label>
+        </> : <select aria-label="Pour qui" value={e.who} onChange={x => set({ who: x.target.value })}><option value="">Toute la famille</option>{members().map(m => <option key={m.id}>{m.name}</option>)}</select>}
+        {!apple && <select aria-label="Répétition" value={e.repeat} onChange={x => set({ repeat: x.target.value as Event['repeat'] })}><option value="">Une seule fois</option><option value="week">Chaque semaine</option><option value="month">Chaque mois</option><option value="year">Chaque année</option></select>}
+        {error && <p className="alert">{error}</p>}
+        <button className="go wide" type="submit" disabled={busy}>{busy ? 'Envoi…' : 'Enregistrer'}</button>
       </form>
-      {value.title && <button className="wide" onClick={() => { if (confirm(value.repeat ? 'Supprimer ce rendez-vous et toutes ses répétitions ?' : 'Supprimer ce rendez-vous ?')) { remove('events', value.id); close(); } }}>Supprimer</button>}
+      {exists && <button className="wide" disabled={busy} onClick={() => {
+        if (!confirm(apple ? 'Supprimer ce rendez-vous du Calendrier Apple aussi ?' : value.repeat ? 'Supprimer ce rendez-vous et toutes ses répétitions ?' : 'Supprimer ce rendez-vous ?')) return;
+        if (apple) run(() => removeCal(apple)); else { remove('events', value.id); close(); }
+      }}>Supprimer</button>}
     </Sheet>
   );
 }
@@ -50,7 +86,10 @@ function ScheduleForm({ member, close }: { member: Member; close: () => void }) 
 export default function Agenda() {
   const [view, setView] = useState<'day' | 'week' | 'month'>('week');
   const [date, setDate] = useState(iso(new Date()));
-  const [edit, setEdit] = useState<Event | null>(null);
+  const [edit, setEdit] = useState<Edit | null>(null);
+  const ical = useICloud(date);
+  const open = (local: Event) => setEdit({ local });
+  const openApple = (a: CalEvent) => { const s = span(a); setEdit({ apple: a, local: { id: a.id, title: a.title, date: s.first, time: s.time, who: '', repeat: '' } }); };
   const [who, setWho] = useState<Member | null>(null);
   const d = parse(date);
   const monday = addDays(d, -((d.getDay() + 6) % 7));
@@ -64,8 +103,9 @@ export default function Agenda() {
     return (
       <section className="card">
         <div className="row"><h3 className="grow" style={{ margin: 0 }}>{fmt(parse(day), { weekday: 'long', day: 'numeric' })}</h3>{hol && <span className="muted">Vacances</span>}
-          <button className="ghost" aria-label="Ajouter un rendez-vous ce jour" onClick={() => setEdit({ id: newId(), title: '', date: day, time: '', who: '', repeat: '' })}>+</button></div>
-        {ev.map(e => <button key={e.id} className="wide" style={{ justifyContent: 'flex-start', marginTop: 0, marginBottom: 6 }} onClick={() => setEdit(e)}><b>{e.time || 'Jour'}</b> {e.title} <span className="muted">{e.who}</span></button>)}
+          <button className="ghost" aria-label="Ajouter un rendez-vous ce jour" onClick={() => open({ id: newId(), title: '', date: day, time: '', who: '', repeat: '' })}>+</button></div>
+        {ev.map(e => <button key={e.id} className="wide" style={{ justifyContent: 'flex-start', marginTop: 0, marginBottom: 6 }} onClick={() => open(e)}><b>{e.time || 'Jour'}</b> {e.title} <span className="muted">{e.who}</span></button>)}
+        {calOn(ical.events, day).map(({ e, time }) => <button key={e.id} className="wide" style={{ justifyContent: 'flex-start', marginTop: 0, marginBottom: 6, textAlign: 'left' }} onClick={() => openApple(e)}><span className="dot" style={{ background: ical.calendars.find(c => c.url === e.cal)?.color }} /><b>{time || 'Jour'}</b> {e.title}</button>)}
         {members().map(m => slotsFor(m, day).map((s, i) => <div key={m.id + i} className="muted" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><span className="dot" style={{ background: m.color }} />{m.name} · {s.s && `${s.s}–${s.e} `}{s.l}</div>))}
       </section>
     );
@@ -77,20 +117,21 @@ export default function Agenda() {
       <div className="row">{(['day', 'week', 'month'] as const).map((v, i) => <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>{['Jour', 'Semaine', 'Mois'][i]}</button>)}
         <button onClick={() => setDate(iso(new Date()))}>Aujourd’hui</button></div>
       <div className="row"><button aria-label="Précédent" onClick={() => step(-1)}>‹</button><h2 className="grow" style={{ textAlign: 'center', margin: 0 }}>{title}</h2><button aria-label="Suivant" onClick={() => step(1)}>›</button></div>
+      {ical.status && <p className="muted">{ical.status}</p>}
       {view === 'month' && <section className="card" style={{ padding: 10 }}><div className="month">
         {DAYS.map(x => <span key={x} className="muted">{x[0]}</span>)}
         {Array.from({ length: blank }, (_, i) => <span key={'b' + i} />)}
         {Array.from({ length: count }, (_, i) => { const day = iso(addDays(first, i)); return (
-          <button key={day} className={day === iso(new Date()) ? 'on' : holidayOn(day) ? 'hol' : ''} onClick={() => { setDate(day); setView('day'); }}>{i + 1}<span style={{ fontSize: 9, lineHeight: '8px' }}>{eventsOn(day).length ? '●' : ' '}</span></button>); })}
+          <button key={day} className={day === iso(new Date()) ? 'on' : holidayOn(day) ? 'hol' : ''} onClick={() => { setDate(day); setView('day'); }}>{i + 1}<span style={{ fontSize: 9, lineHeight: '8px' }}>{eventsOn(day).length || calOn(ical.events, day).length ? '●' : ' '}</span></button>); })}
       </div></section>}
       {view === 'week' && Array.from({ length: 7 }, (_, i) => <DayBlock key={i} day={iso(addDays(monday, i))} />)}
       {view === 'day' && <DayBlock day={date} />}
-      <button className="go wide" onClick={() => setEdit({ id: newId(), title: '', date, time: '', who: '', repeat: '' })}>Ajouter un rendez-vous</button>
+      <button className="go wide" onClick={() => open({ id: newId(), title: '', date, time: '', who: '', repeat: '' })}>Ajouter un rendez-vous</button>
       <section className="card" style={{ marginTop: 14 }}><h2>Emplois <em>du temps</em></h2>
         {members().length === 0 && <p className="muted">Importez vos données dans Réglages.</p>}
         <div className="row">{members().map(m => <button key={m.id} onClick={() => setWho(m)}><span className="dot" style={{ background: m.color }} />{m.name}</button>)}</div>
       </section>
-      {edit && <EventForm value={edit} close={() => setEdit(null)} />}
+      {edit && <EventForm value={edit.local} apple={edit.apple} ical={ical} close={() => setEdit(null)} />}
       {who && <ScheduleForm member={who} close={() => setWho(null)} />}
     </>
   );

@@ -12,6 +12,8 @@
   "license": "ISC",
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
+    "@xmldom/xmldom": "^0.9.12",
+    "ical.js": "^2.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

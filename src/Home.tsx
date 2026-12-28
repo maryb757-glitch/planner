@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { get, put, list } from './store';
 import { eventsOn, fmt, holidayOn, iso, members, slotsFor } from './days';
 import { Outfit, type Look } from './wardrobe';
+import { calOn, useICloud } from './icloud';
 
 const SKY: Record<number, string> = { 0: 'Grand soleil', 1: 'Plutôt ensoleillé', 2: 'Partiellement nuageux', 3: 'Couvert', 45: 'Brouillard', 48: 'Brouillard givrant', 51: 'Bruine', 53: 'Bruine', 55: 'Bruine', 61: 'Pluie faible', 63: 'Pluie', 65: 'Forte pluie', 71: 'Neige faible', 73: 'Neige', 75: 'Forte neige', 80: 'Averses', 81: 'Averses', 82: 'Fortes averses', 95: 'Orage', 96: 'Orage', 99: 'Orage' };
 type Meteo = { now: number; code: number; min: number; max: number; rain: number; at: number };
@@ -33,6 +34,7 @@ export default function Home({ go }: { go: (t: string) => void }) {
   const set = (patch: object) => put('days', today, { ...get('days', today, { water: 0, vitamins: false }), ...patch });
   const outfit = get<Look | null>('worn', today, null);
   const people = members(), events = eventsOn(today);
+  const ical = useICloud(today);
   return (
     <>
       <h1>{fmt(now, { weekday: 'long' })} <em>{fmt(now, { day: 'numeric', month: 'long' })}</em></h1>
@@ -48,6 +50,7 @@ export default function Home({ go }: { go: (t: string) => void }) {
             <span className="grow">{s.length ? s.map(x => (x.s ? `${x.s}–${x.e} ` : '') + x.l).join(' · ') : <span className="muted">Rien de prévu</span>}</span></div>
         ); })}
         {events.map(e => <div className="line" key={e.id}><span className="serif" style={{ width: 52, fontSize: 18 }}>{e.time || 'Jour'}</span><span className="grow">{e.title}</span><span className="muted">{e.who}</span></div>)}
+        {calOn(ical.events, today).map(({ e, time }) => <div className="line" key={e.id}><span className="serif" style={{ width: 52, fontSize: 18 }}>{time || 'Jour'}</span><span className="grow">{e.title}</span><span className="dot" style={{ background: ical.calendars.find(c => c.url === e.cal)?.color }} /></div>)}
         <button className="wide" onClick={() => go('agenda')}>Ouvrir l’agenda</button>
       </section>
       <section className="card">
