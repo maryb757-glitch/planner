@@ -87,7 +87,7 @@ export default function Meals() {
         <h3 className="grow" style={{ textAlign: 'center', margin: 0 }}>Semaine du {fmt(monday, { day: 'numeric', month: 'long' })}</h3>
         <button aria-label="Semaine suivante" onClick={() => setDate(iso(addDays(d, 7)))}>›</button></div>}
 
-      {view === 'week' && <>
+      {view === 'week' && <div className="cols">
         <section className="card" aria-label="Mon Thermomix">
           <img src="/tm7.webp" alt="Mon Thermomix TM7" style={{ display: 'block', width: 150, margin: '0 auto 8px' }} />
           <div className="row"><button aria-label="Jour précédent" onClick={() => setBotDay(iso(addDays(parse(botDay), -1)))}>‹</button>
@@ -103,7 +103,7 @@ export default function Meals() {
             {days.map(day => <div key={day} style={{ display: 'contents' }}><b className={day === today ? 'today' : ''}>{fmt(parse(day), { weekday: 'short', day: 'numeric' })}</b>{cell(day, 'l')}{cell(day, 's')}</div>)}
           </div>
         </section>
-      </>}
+      </div>}
 
       {view === 'favs' && <section className="card"><h2>Mes <em>favoris</em></h2>
         {favs.length === 0 && <p className="muted">Cochez « Garder dans mes favoris » en ajoutant un repas.</p>}

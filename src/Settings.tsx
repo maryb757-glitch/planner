@@ -16,6 +16,7 @@ export default function Settings() {
   return (
     <>
       <h1>Mes <em>réglages</em></h1>
+      <div className="cols">
       <section className="card"><h2>Mes <em>données</em></h2>
         <p className="muted">{syncState}</p>
         <label className="btn go wide">Importer un fichier
@@ -39,6 +40,7 @@ export default function Settings() {
             <button className="ghost" aria-label="Retirer" onClick={() => put('settings', 'holidays', hol.filter((_, k) => k !== i))}>×</button></div></div>)}
         <button className="wide" onClick={() => put('settings', 'holidays', [...hol, { name: 'Vacances', from: '', to: '' }])}>Ajouter une période</button>
       </section>
+      </div>
     </>
   );
 }

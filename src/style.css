@@ -39,7 +39,6 @@ input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
 .bar .pop button[aria-current=true]{background:var(--green);color:#FBF8F1}
 .bar svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .shade{position:fixed;inset:0;z-index:10}
-.budget{float:right;width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;background:#D8998C;color:#FBF1EA;font:600 19px Inter,sans-serif;text-decoration:none;margin-left:8px}
 .banner{display:block;clear:both;width:100%;height:120px;object-fit:cover;border-radius:28px;margin-bottom:12px}
 a{color:#594538}
 a.btn{text-decoration:none}
@@ -47,3 +46,28 @@ a.btn.go{color:#FBF8F1}
 .menu{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:center}
 .menu .cell{border-radius:14px;padding:4px 6px;font-size:12px;line-height:1.25;width:100%;overflow-wrap:anywhere}
 .menu .today{color:var(--camel)}
+.side{display:none}
+.bar .pop a,.side a{display:flex;align-items:center;justify-content:center;text-decoration:none;color:var(--ink)}
+.bar .pop a{flex-direction:column;gap:2px;width:88px;min-height:64px;font-size:12px}
+.bar .pop img{width:26px;height:26px;border-radius:8px}
+@media (min-width:900px){
+  .bar,.shade{display:none}
+  .side{display:block;position:fixed;top:0;bottom:0;left:0;width:220px;overflow-y:auto;padding:22px 14px;background:var(--card);border-right:1px solid #e4d9c4}
+  .side .brand{font:italic 500 24px var(--serif);line-height:1.1;margin:0 8px 18px}
+  .side h4{font:600 19px Caveat,cursive;color:#8a7560;margin:14px 10px 4px}
+  .side button,.side a{width:100%;justify-content:flex-start;gap:10px;min-height:44px;padding:0 12px;border:0;border-radius:14px;background:transparent}
+  .side button[aria-current=true]{background:var(--green);color:#FBF8F1}
+  .side svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+  .side img{width:20px;height:20px;border-radius:6px}
+  .page{max-width:1120px;margin:0 auto 0 220px;padding:32px 36px 48px}
+  .page h1{font-size:44px}
+  .banner{height:170px}
+  .cols{columns:2;column-gap:18px}
+  .cols>*{break-inside:avoid}
+  .week{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px;margin-bottom:12px}
+  .week>.card{margin:0}
+  .page-dressing{max-width:760px}
+  .sheet{align-items:center}
+  .sheet>div{border-radius:28px}
+}
+@media (min-width:1400px){.page{margin-left:max(220px,calc((100vw - 900px)/2))}}

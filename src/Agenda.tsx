@@ -124,7 +124,7 @@ export default function Agenda() {
         {Array.from({ length: count }, (_, i) => { const day = iso(addDays(first, i)); return (
           <button key={day} className={day === iso(new Date()) ? 'on' : holidayOn(day) ? 'hol' : ''} onClick={() => { setDate(day); setView('day'); }}>{i + 1}<span style={{ fontSize: 9, lineHeight: '8px' }}>{eventsOn(day).length || calOn(ical.events, day).length ? '●' : ' '}</span></button>); })}
       </div></section>}
-      {view === 'week' && Array.from({ length: 7 }, (_, i) => <DayBlock key={i} day={iso(addDays(monday, i))} />)}
+      {view === 'week' && <div className="week">{Array.from({ length: 7 }, (_, i) => <DayBlock key={i} day={iso(addDays(monday, i))} />)}</div>}
       {view === 'day' && <DayBlock day={date} />}
       <button className="go wide" onClick={() => open({ id: newId(), title: '', date, time: '', who: '', repeat: '' })}>Ajouter un rendez-vous</button>
       <section className="card" style={{ marginTop: 14 }}><h2>Emplois <em>du temps</em></h2>

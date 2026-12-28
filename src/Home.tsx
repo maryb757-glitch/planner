@@ -44,6 +44,7 @@ export default function Home({ go }: { go: (t: string) => void }) {
       {people.length === 0 && list('events').length === 0 && (
         <section className="card"><h2>Bienvenue</h2><p>Commencez par importer votre fichier <b>mes-donnees.json</b> pour retrouver les emplois du temps.</p><button className="go wide" onClick={() => go('settings')}>Importer mes données</button></section>
       )}
+      <div className="cols">
       <Weather />
       <section className="card">
         <h2>Aujourd’hui <em>en famille</em></h2>
@@ -75,6 +76,7 @@ export default function Home({ go }: { go: (t: string) => void }) {
         {outfit ? <><Outfit look={outfit} /><div>{outfit.name}</div></> : <p className="muted">Pas encore choisie pour aujourd’hui.</p>}
         <button className="wide" onClick={() => go('dressing')}>{outfit ? 'Changer' : 'Choisir ma tenue'}</button>
       </section>
+      </div>
     </>
   );
 }

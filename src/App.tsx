@@ -21,6 +21,7 @@ const GROUPS = [
   { name: 'foyer', icon: 'home', tabs: [['meals', 'Repas']] },
   { name: 'pour moi', icon: 'me', tabs: [['dressing', 'Dressing'], ['settings', 'Réglages']] },
 ];
+const Budget = () => <a href="https://app.arjbstudio.fr" target="_blank" rel="noopener noreferrer"><img src="/ibudget.png" alt="" />Budget</a>;
 const Icon = ({ id }: { id: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[id]} /></svg>;
 
 export default function App() {
@@ -31,9 +32,12 @@ export default function App() {
   const group = GROUPS.find(g => g.name === open);
   return (
     <>
-      <main className="page">
+      <nav className="side" aria-label="Menu">
+        <div className="brand">Ma Maison <em>Intérieure</em></div>
+        {GROUPS.map(g => <div key={g.name}><h4>{g.name}</h4>{g.tabs.map(([id, name]) => <button key={id} aria-current={tab === id} onClick={() => go(id)}><Icon id={id} />{name}</button>)}{g.name === 'foyer' && <Budget />}</div>)}
+      </nav>
+      <main className={'page page-' + tab}>
         {storageError && <p className="alert">{storageError}</p>}
-        <a className="budget" href="https://app.arjbstudio.fr" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir mon budget (iBudgetAll)">iB</a>
         {tab === 'home' && <Home go={go} />}
         {tab === 'agenda' && <Agenda />}
         {tab === 'meals' && <Meals />}
@@ -42,7 +46,7 @@ export default function App() {
       </main>
       {group && <div className="shade" onClick={() => setOpen('')} />}
       <nav className="bar" aria-label="Rubriques">
-        {group && <div className="pop">{group.tabs.map(([id, name]) => <button key={id} aria-current={tab === id} onClick={() => go(id)}><Icon id={id} />{name}</button>)}</div>}
+        {group && <div className="pop">{group.tabs.map(([id, name]) => <button key={id} aria-current={tab === id} onClick={() => go(id)}><Icon id={id} />{name}</button>)}{group.name === 'foyer' && <Budget />}</div>}
         {GROUPS.map(g => (
           <button key={g.name} className="family" aria-expanded={open === g.name} aria-current={g.tabs.some(t => t[0] === tab)} onClick={() => setOpen(open === g.name ? '' : g.name)}>
             <Icon id={g.icon} />{g.name}
