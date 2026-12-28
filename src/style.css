@@ -155,3 +155,45 @@ a.btn.go{color:#FBF8F1}
 .bag{display:flex;align-items:center;gap:8px;padding:8px 12px;margin-bottom:6px;border-radius:18px;border:1px solid #e6dac6;background:#fff}
 .bag.soonish{background:#f1e3cf}
 .bag.late{background:#f3ddd5;border-color:#c9897a}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}
+.struck{text-decoration:line-through;color:var(--soft)}
+.item{border-bottom:1px solid #eee4d2;padding:8px 0}
+.tag.urgent{background:#ead3bf}
+.bouquet{text-align:center}
+.vase{position:relative;width:100%;max-width:250px;aspect-ratio:520/600;margin:6px auto}
+.vase img{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 75%;transition:opacity 1.4s ease,transform 1.4s cubic-bezier(.2,.7,.2,1)}
+.vase img.wait{opacity:0;transform:translateY(14px) scale(.96)}
+.cheer{font-size:21px;text-align:center}
+.rota{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.rota button{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;min-width:0;border-radius:14px;font-size:12px}
+.rota button span{font-size:10px}
+.rota button.wash{background:#E3E8E8}
+.rota button.fold{background:#F1E6D2}
+.rota button.now{border:2px solid #8a6a45}
+.basket-line{flex-wrap:wrap}
+.basket{width:34px;height:26px;display:flex;align-items:flex-end;border:2px solid #8a6a45;border-top-width:3px;border-radius:4px 4px 12px 12px;overflow:hidden}
+.basket i{display:block;width:100%;transition:height .6s}
+.bars{display:flex;justify-content:space-between;align-items:flex-end;gap:6px;min-height:76px}
+.bars div{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;color:var(--soft);flex:1}
+.bars i{width:10px;border-radius:5px;background:#B5A795}
+.bars .now i{background:var(--green)}
+.progress{height:8px;border-radius:4px;background:#E9DFD0;overflow:hidden;margin-bottom:12px}
+.progress i{display:block;height:100%;background:#b89352}
+.rooms{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:6px}
+.rooms button{flex:none;width:128px;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:6px 6px 10px;border-radius:20px;text-align:center;white-space:normal}
+.rooms button.finished{border-color:#b89352}
+.rooms button.on{background:#3b2d23;color:#FBF8F1}
+.rooms .thumb{display:block;height:76px;border-radius:15px;overflow:hidden}
+.rooms .thumb img{width:100%;height:100%;object-fit:cover}
+.rooms small{font-size:10px;opacity:.8}
+.rooms b{font-weight:500;font-size:12px;line-height:1.25}
+.room .visual{display:flex;align-items:center;justify-content:center;min-height:200px;border-radius:18px;overflow:hidden;margin-bottom:10px}
+.room .visual img{display:block;width:100%;max-height:520px;object-fit:contain}
+.room .visual span{background:#FBF8F1;padding:6px 14px;border-radius:14px;font-size:12px}
+.swatches{display:flex;flex-wrap:wrap;gap:10px}
+.swatches span{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10px;color:var(--soft)}
+.swatches i{width:30px;height:30px;border-radius:50%;border:1px solid var(--line)}
+.basket-line{padding:6px 0;gap:6px}
+.basket-line>.grow{min-width:96px}
+.basket-line button{padding-left:11px;padding-right:11px}
+.basket-line button.ghost{min-width:32px;padding:0}

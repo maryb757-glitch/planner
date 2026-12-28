@@ -12,8 +12,10 @@ type Appt = { what: string; who: string; last: string; next: string };
 type Pit = { ml: number; d: string; t: number };
 type Bag = { d: string; ml: number; lim: string };
 
-const KIDS = [['salome', 'Salomé'], ['rachel', 'Rachel']];
-const WHO = ['Salomé', 'Rachel', 'Moi', 'Paul'];
+// first names come from the family data, never from the code
+const nameOf = (id: string, other: string) => members().find(m => m.id === id)?.name ?? other;
+const kids = () => [['salome', nameOf('salome', 'La grande')], ['rachel', nameOf('rachel', 'La petite')]];
+const people = () => [...kids().map(k => k[1]), 'Moi', nameOf('paul', 'Papa')];
 const num = (v: unknown) => Number(String(v).replace(',', '.')) || 0;
 const fr = (d: string) => d ? d.split('-').reverse().join('/') : 'à noter';
 const euros = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' €';
@@ -26,7 +28,7 @@ const age = (birth: string) => {
 const Del = ({ what, col, id, also }: { what: string; col: string; id: string; also?: () => void }) =>
   <button className="ghost" aria-label={`Supprimer ${what}`} onClick={() => { if (confirm(`Supprimer « ${what} » ?`)) { remove(col, id); also?.(); } }}>×</button>;
 const WhoSelect = ({ value, set }: { value: string; set: (v: string) => void }) =>
-  <select aria-label="Pour qui" value={value} onChange={e => set(e.target.value)}>{WHO.map(w => <option key={w}>{w}</option>)}</select>;
+  <select aria-label="Pour qui" value={value} onChange={e => set(e.target.value)}>{people().map(w => <option key={w}>{w}</option>)}</select>;
 const Add = ({ onSubmit, children }: { onSubmit: () => void; children: ReactNode }) =>
   <form style={{ marginTop: 10 }} onSubmit={e => { e.preventDefault(); onSubmit(); }}>{children}<button className="go wide">Ajouter</button></form>;
 
@@ -47,7 +49,7 @@ function Book() {
   const last = (k: 'size' | 'weight', u: string) => { const x = measures.filter(o => num(o[k]) > 0).pop(); return x ? String(x[k]).replace('.', ',') + ' ' + u : '—'; };
   return (
     <>
-      <div className="row">{KIDS.map(([id, n]) => <button key={id} className={kid === id ? 'on' : ''} onClick={() => setKid(id)}>{n}</button>)}</div>
+      <div className="row">{kids().map(([id, n]) => <button key={id} className={kid === id ? 'on' : ''} onClick={() => setKid(id)}>{n}</button>)}</div>
       {birth && <p className="muted">née le {fr(birth)} · {age(birth)}</p>}
       <div className="cols">
         <section className="card"><Title icon="growth" a="La" b="croissance" side="taille et poids" />
@@ -112,7 +114,7 @@ function Treatments() {
 }
 
 function Refunds() {
-  const [r, setR] = useState({ label: '', who: 'Salomé', date: '', paid: '' });
+  const [r, setR] = useState({ label: '', who: kids()[0][1], date: '', paid: '' });
   const all = list<Refund>('refunds').sort((a, b) => b.date.localeCompare(a.date));
   const sum = (f: (x: Refund) => number) => euros(all.reduce((s, x) => s + f(x), 0));
   return (
@@ -142,10 +144,10 @@ function Refunds() {
 /** an appointment with a date is also an event of the agenda, under the same identifier */
 function saveAppt(id: string, a: Appt) {
   put('appts', id, a);
-  if (a.next) put('events', 'appt-' + id, { title: `${a.what} · ${a.who}`, date: a.next, time: '', who: a.who === 'Moi' ? 'Marie' : a.who, repeat: '' });
+  if (a.next) put('events', 'appt-' + id, { title: `${a.what} · ${a.who}`, date: a.next, time: '', who: a.who === 'Moi' ? nameOf('marie', 'Moi') : a.who, repeat: '' });
 }
 function Appointments() {
-  const [a, setA] = useState({ what: '', who: 'Salomé' });
+  const [a, setA] = useState({ what: '', who: kids()[0][1] });
   const today = iso(new Date());
   const all = list<Appt>('appts').sort((x, y) => (x.next || '9').localeCompare(y.next || '9'));
   return (
@@ -156,7 +158,7 @@ function Appointments() {
             <span className={coming ? 'tag done' : 'tag'}>{coming ? 'Prévu' : 'À prendre'}</span><Del what={x.what} col="appts" id={id} also={() => remove('events', 'appt-' + id)} /></div>
           <label className="muted">Prochain<input type="date" value={x.next} onChange={e => { const next = e.target.value; if (!next) remove('events', 'appt-' + id); saveAppt(id, { ...data, last: x.next > '2000' && x.next < today ? x.next : x.last, next }); }} /></label>
         </div>); })}
-      {all.length === 0 && <div className="row">{[['Dentiste', 'Salomé'], ['Pédiatre', 'Rachel'], ['Médecin traitant', 'Moi']].map(([what, who]) =>
+      {all.length === 0 && <div className="row">{[['Dentiste', kids()[0][1]], ['Pédiatre', kids()[1][1]], ['Médecin traitant', 'Moi']].map(([what, who]) =>
         <button key={what} onClick={() => put('appts', newId(), { what, who, last: '', next: '' })}>+ {what} · {who}</button>)}</div>}
       <Add onSubmit={() => { if (!a.what.trim()) return; put('appts', newId(), { what: a.what.trim(), who: a.who, last: '', next: '' }); setA({ ...a, what: '' }); }}>
         <input aria-label="Rendez-vous" placeholder="Ex. : Dentiste, Pédiatre" value={a.what} onChange={e => setA({ ...a, what: e.target.value })} />
@@ -226,7 +228,7 @@ export default function Health() {
     <>
       <Hero img="/lavande.jpg" />
       <div className="glance">
-        <section className="card"><div className="kicker">En un coup d’œil</div><div className="figures">{KIDS.map(([id, n]) => { const b = members().find(x => x.id === id)?.birth; return <div key={id}><b>{b ? age(b) : '—'}</b>{n}</div>; })}</div></section>
+        <section className="card"><div className="kicker">En un coup d’œil</div><div className="figures">{kids().map(([id, n]) => { const b = members().find(x => x.id === id)?.birth; return <div key={id}><b>{b ? age(b) : '—'}</b>{n}</div>; })}</div></section>
         <section className="card"><div className="kicker">Rendez-vous à fixer</div>{toBook.length ? toBook.map(a => <div className="soon" key={a.id}><span>{a.what}</span><span className="muted">{a.who}</span></div>) : <p className="muted">Rien à fixer.</p>}</section>
         <section className="card"><div className="kicker">Reste à charge</div><div className="figures"><div><b>{euros(owed)}</b>à ce jour</div></div></section>
       </div>
