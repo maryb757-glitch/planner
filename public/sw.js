@@ -1,6 +1,6 @@
 // offline: network first, last good copy when there is no network
-const C = 'planner-v5';
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['/', '/dressing.webp', '/looks.webp', '/tm7.webp', '/repas.jpg', '/lavande.jpg', '/rosiers.jpg', '/bouquet/0.webp', '/bouquet/1.webp', '/bouquet/2.webp', '/bouquet/3.webp', '/bouquet/4.webp', '/bouquet/5.webp', '/bouquet/6.webp', '/bouquet/7.webp', '/bouquet/8.webp', '/bouquet/9.webp', '/manoir.jpg', '/campagne.jpg', '/ibudget.png']))); });
+const C = 'planner-v6';
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['/', '/dressing.webp', '/looks.webp', '/tm7.webp', '/repas.jpg', '/lavande.jpg', '/rosiers.jpg', '/neige.jpg', '/bouquet/0.webp', '/bouquet/1.webp', '/bouquet/2.webp', '/bouquet/3.webp', '/bouquet/4.webp', '/bouquet/5.webp', '/bouquet/6.webp', '/bouquet/7.webp', '/bouquet/8.webp', '/bouquet/9.webp', '/manoir.jpg', '/campagne.jpg', '/ibudget.png']))); });
 self.addEventListener('activate', e => e.waitUntil(clients.claim()));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);

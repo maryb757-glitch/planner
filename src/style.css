@@ -197,3 +197,7 @@ a.btn.go{color:#FBF8F1}
 .basket-line>.grow{min-width:96px}
 .basket-line button{padding-left:11px;padding-right:11px}
 .basket-line button.ghost{min-width:32px;padding:0}
+.gauge{margin-bottom:6px;font-size:13px}
+.gauge div{display:flex;justify-content:space-between;gap:8px}
+.gauge i{display:block;height:6px;border-radius:3px;background:#B18B68}
+textarea{padding:10px 12px}
