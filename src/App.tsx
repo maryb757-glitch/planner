@@ -37,7 +37,7 @@ export default function App() {
     <>
       <nav className="side" aria-label="Menu">
         <div className="brand">Ma Maison <em>Intérieure</em></div>
-        {GROUPS.map(g => <div key={g.name}><h4>{g.name}</h4>{g.tabs.map(([id, name]) => <button key={id} aria-current={tab === id} onClick={() => go(id)}><Icon id={id} />{name}</button>)}{g.name === 'foyer' && <Budget />}</div>)}
+        {GROUPS.map(g => <div key={g.name}><h4>{g.name}</h4>{g.tabs.map(([id, name]) => <button key={id} aria-current={tab === id} onClick={() => go(id)}><Icon id={id} />{name}</button>)}</div>)}
       </nav>
       <header className="top"><span>Ma Maison Intérieure</span><button aria-label="Réglages" onClick={() => go('settings')}><Svg name="gear" size={22} /></button></header>
       <main className={'page page-' + tab}>
