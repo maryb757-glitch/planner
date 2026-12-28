@@ -1,6 +1,6 @@
 // offline: network first, last good copy when there is no network
-const C = 'planner-v2';
-self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['/', '/dressing.webp', '/looks.webp', '/tm7.webp', '/repas.jpg', '/manoir.jpg', '/campagne.jpg', '/ibudget.png']))); });
+const C = 'planner-v4';
+self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(['/', '/dressing.webp', '/looks.webp', '/tm7.webp', '/repas.jpg', '/lavande.jpg', '/manoir.jpg', '/campagne.jpg', '/ibudget.png']))); });
 self.addEventListener('activate', e => e.waitUntil(clients.claim()));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);

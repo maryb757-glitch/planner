@@ -128,7 +128,7 @@ function Water({ today }: { today: string }) {
 
 const TINTS = ['#B18B68', '#d8b25e', '#8fa68a', '#c98f86'];
 function Vitamins({ today }: { today: string }) {
-  const all = list<{ name: string }>('vitamins').sort((a, b) => a.name.localeCompare(b.name));
+  const all = list<{ name: string; who?: string; when?: string }>('vitamins').sort((a, b) => a.name.localeCompare(b.name));
   const taken = readDay(today).taken ?? [];
   const [name, setName] = useState(''), [edit, setEdit] = useState(false);
   const count = all.filter(v => taken.includes(v.id)).length;
@@ -138,7 +138,7 @@ function Vitamins({ today }: { today: string }) {
       {all.map((v, i) => { const on = taken.includes(v.id); return (
         <div key={v.id} style={{ display: 'flex', gap: 4 }}>
           <button className={on ? 'pill on-pill' : 'pill'} aria-pressed={on} onClick={() => patch(today, { taken: on ? taken.filter(x => x !== v.id) : [...taken, v.id] })}>
-            <span className="capsule"><i style={{ width: on ? '100%' : '45%', background: TINTS[i % 4] }} /></span><span className="grow">{v.name}</span><em>{on ? 'prise' : 'à prendre'}</em></button>
+            <span className="capsule"><i style={{ width: on ? '100%' : '45%', background: TINTS[i % 4] }} /></span><span className="grow">{v.name}{(v.who || v.when) && <><br /><span className="muted">{[v.who, v.when].filter(Boolean).join(' · ')}</span></>}</span><em>{on ? 'prise' : 'à prendre'}</em></button>
           {edit && <button className="ghost" aria-label={`Retirer ${v.name}`} onClick={() => remove('vitamins', v.id)}>×</button>}
         </div>); })}
       <div className="week-dots">{Array.from({ length: 7 }, (_, i) => { const d = addDays(new Date(), i - 6), t = readDay(iso(d)).taken ?? []; return <span key={i}><i className={all.length && all.every(v => t.includes(v.id)) ? 'full' : ''} />{fmt(d, { weekday: 'narrow' })}</span>; })}</div>
@@ -183,6 +183,10 @@ export default function Home({ go }: { go: (t: string) => void }) {
           <div className="row" style={{ margin: 0 }}><span className="serif grow" style={{ fontSize: 22 }}>{dinner?.name ?? 'Dîner à prévoir'}</span>
             {dinner?.url && <a className="btn go" href={dinner.url} target="_blank" rel="noopener noreferrer">Cookidoo ↗</a>}
             <button onClick={() => go('meals')}>Repas</button></div>
+        </section>
+        <section className="card">
+          <Title icon="wallet" a="Mon" b="budget" />
+          <a className="app-link" href="https://app.arjbstudio.fr" target="_blank" rel="noopener noreferrer"><img src="/ibudget.png" alt="" />iBudgetAll</a>
         </section>
         <Water today={today} />
         <Vitamins today={today} />

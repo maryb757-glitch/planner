@@ -2,6 +2,7 @@ import { useState } from 'react';
 import Home from './Home';
 import Agenda from './Agenda';
 import Meals from './Meals';
+import Health from './Health';
 import Dressing from './Dressing';
 import Settings from './Settings';
 import { useStore, storageError } from './store';
@@ -11,6 +12,7 @@ const ICONS: Record<string, string> = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
   agenda: 'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5',
   meals: 'M7 3v18M4.500 3v5a2.500 2.500 0 0 0 5 0V3M17 21V3c-2.200 1.400-3.300 4-3.300 9H17',
+  health: 'M12 20s-8-4.700-8-10.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8 2.500C20 15.300 12 20 12 20zM6 12.500h3l1.500-2.500 3 5 1.500-2.500h3',
   dressing: 'M12 8V7a2 2 0 1 1 2-2M12 8l9 7H3z',
   settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
   day: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100',
@@ -19,10 +21,10 @@ const ICONS: Record<string, string> = {
 // three families, as in the mock-up ; the next sections are added here
 const GROUPS = [
   { name: 'quotidien', icon: 'day', tabs: [['home', 'Accueil'], ['agenda', 'Agenda']] },
-  { name: 'foyer', icon: 'home', tabs: [['meals', 'Repas']] },
+  { name: 'foyer', icon: 'home', tabs: [['meals', 'Repas'], ['health', 'Santé']] },
   { name: 'pour moi', icon: 'me', tabs: [['dressing', 'Dressing'], ['settings', 'Réglages']] },
 ];
-const Budget = () => <a href="https://app.arjbstudio.fr" target="_blank" rel="noopener noreferrer"><img src="/ibudget.png" alt="" />Budget</a>;
+const Budget = () => <a className="ibudget" href="https://app.arjbstudio.fr" target="_blank" rel="noopener noreferrer"><img src="/ibudget.png" alt="" />iBudgetAll</a>;
 const Icon = ({ id }: { id: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[id]} /></svg>;
 
 export default function App() {
@@ -43,6 +45,7 @@ export default function App() {
         {tab === 'home' && <Home go={go} />}
         {tab === 'agenda' && <Agenda />}
         {tab === 'meals' && <Meals />}
+        {tab === 'health' && <Health />}
         {tab === 'dressing' && <Dressing />}
         {tab === 'settings' && <Settings />}
       </main>
