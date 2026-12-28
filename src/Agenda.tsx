@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { newId, put, remove } from './store';
 import { addDays, eventsOn, fmt, holidayOn, iso, members, parse, slotsFor, type Event, type Member, type Slot } from './days';
 import { Sheet } from './ui';
+import { Hero } from './deco';
 import { calOn, message, removeCal, saveCal, span, useICloud, type CalEvent, type ICloud } from './icloud';
 
 const DAYS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'];
@@ -101,22 +102,27 @@ export default function Agenda() {
   const DayBlock = ({ day }: { day: string }) => {
     const ev = eventsOn(day), hol = holidayOn(day);
     return (
-      <section className="card">
-        <div className="row"><h3 className="grow" style={{ margin: 0 }}>{fmt(parse(day), { weekday: 'long', day: 'numeric' })}</h3>{hol && <span className="muted">Vacances</span>}
+      <section className={day === iso(new Date()) ? 'card day now' : 'card day'}>
+        <div className="num"><span>{fmt(parse(day), { weekday: 'short' })}</span><b>{parse(day).getDate()}</b></div>
+        <div className="grow">
+        <div className="row" style={{ marginBottom: 2, justifyContent: 'flex-end' }}>{hol && <span className="muted grow">Vacances</span>}
           <button className="ghost" aria-label="Ajouter un rendez-vous ce jour" onClick={() => open({ id: newId(), title: '', date: day, time: '', who: '', repeat: '' })}>+</button></div>
-        {ev.map(e => <button key={e.id} className="wide" style={{ justifyContent: 'flex-start', marginTop: 0, marginBottom: 6 }} onClick={() => open(e)}><b>{e.time || 'Jour'}</b> {e.title} <span className="muted">{e.who}</span></button>)}
-        {calOn(ical.events, day).map(({ e, time }) => <button key={e.id} className="wide" style={{ justifyContent: 'flex-start', marginTop: 0, marginBottom: 6, textAlign: 'left' }} onClick={() => openApple(e)}><span className="dot" style={{ background: ical.calendars.find(c => c.url === e.cal)?.color }} /><b>{time || 'Jour'}</b> {e.title}</button>)}
+        {ev.map(e => <button key={e.id} className="event" onClick={() => open(e)}><b>{e.time || 'Jour'}</b> {e.title} <span className="muted">{e.who}</span></button>)}
+        {calOn(ical.events, day).map(({ e, time }) => <button key={e.id} className="event" style={{ borderLeftColor: ical.calendars.find(c => c.url === e.cal)?.color }} onClick={() => openApple(e)}><b>{time || 'Jour'}</b> {e.title}</button>)}
         {members().map(m => slotsFor(m, day).map((s, i) => <div key={m.id + i} className="muted" style={{ display: 'flex', gap: 6, alignItems: 'center' }}><span className="dot" style={{ background: m.color }} />{m.name} · {s.s && `${s.s}–${s.e} `}{s.l}</div>))}
+        </div>
       </section>
     );
   };
 
   return (
     <>
-      <h1>Mon <em>agenda</em></h1>
+      <Hero img="/campagne.jpg" position="50% 60%" />
+      <div className="script">mon agenda</div>
+      <h1>{title}</h1>
       <div className="row">{(['day', 'week', 'month'] as const).map((v, i) => <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>{['Jour', 'Semaine', 'Mois'][i]}</button>)}
         <button onClick={() => setDate(iso(new Date()))}>Aujourd’hui</button></div>
-      <div className="row"><button aria-label="Précédent" onClick={() => step(-1)}>‹</button><h2 className="grow" style={{ textAlign: 'center', margin: 0 }}>{title}</h2><button aria-label="Suivant" onClick={() => step(1)}>›</button></div>
+      <div className="row"><button aria-label="Précédent" onClick={() => step(-1)}>‹</button><span className="grow" /><button aria-label="Suivant" onClick={() => step(1)}>›</button></div>
       {ical.status && <p className="muted">{ical.status}</p>}
       {view === 'month' && <section className="card" style={{ padding: 10 }}><div className="month">
         {DAYS.map(x => <span key={x} className="muted">{x[0]}</span>)}

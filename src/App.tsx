@@ -5,6 +5,7 @@ import Meals from './Meals';
 import Dressing from './Dressing';
 import Settings from './Settings';
 import { useStore, storageError } from './store';
+import { Svg } from './deco';
 
 const ICONS: Record<string, string> = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
@@ -36,6 +37,7 @@ export default function App() {
         <div className="brand">Ma Maison <em>Intérieure</em></div>
         {GROUPS.map(g => <div key={g.name}><h4>{g.name}</h4>{g.tabs.map(([id, name]) => <button key={id} aria-current={tab === id} onClick={() => go(id)}><Icon id={id} />{name}</button>)}{g.name === 'foyer' && <Budget />}</div>)}
       </nav>
+      <header className="top"><span>Ma Maison Intérieure</span><button aria-label="Réglages" onClick={() => go('settings')}><Svg name="gear" size={22} /></button></header>
       <main className={'page page-' + tab}>
         {storageError && <p className="alert">{storageError}</p>}
         {tab === 'home' && <Home go={go} />}

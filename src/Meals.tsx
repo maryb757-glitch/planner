@@ -3,6 +3,7 @@ import { get, list, newId, put, remove } from './store';
 import { addDays, fmt, iso, parse } from './days';
 import { cookidooLink, mealOn, type Meal, type Slot } from './meals';
 import { Sheet } from './ui';
+import { Hero } from './deco';
 
 type Pick = { date: string; slot: Slot };
 const when = (p: Pick) => `${fmt(parse(p.date), { weekday: 'long', day: 'numeric' })} · ${p.slot === 'l' ? 'midi' : 'soir'}`;
@@ -73,36 +74,37 @@ export default function Meals() {
   const favs = list<Meal>('favs').sort((a, b) => a.name.localeCompare(b.name));
   const preps = get<{ id: string; name: string; done: boolean }[]>('preps', week, []);
   const setPreps = (next: typeof preps) => put('preps', week, next);
-  const cell = (day: string, slot: Slot) => {
-    const m = mealOn(day, slot);
-    return <button className="cell" aria-label={`${when({ date: day, slot })} : ${m?.name ?? 'libre'}`} onClick={() => setPick({ date: day, slot })}>{m?.name ?? '+'}</button>;
-  };
   return (
     <>
-      <img className="banner" src="/repas.jpg" alt="" />
-      <h1>À <em>table</em></h1>
+      <Hero img="/repas.jpg" />
+      <div className="glance">
+        <section className="card"><div className="kicker">En un coup d’œil</div><div className="figures"><div><b>{planned}<small> / 7</small></b>dîners prévus</div><div><b>{favs.length}</b>recettes favorites</div></div></section>
+        <section className="card"><div className="kicker">Prochaines tables</div>{(() => { const next = Array.from({ length: 7 }, (_, i) => iso(addDays(parse(today), i))).filter(x => mealOn(x, 's')).slice(0, 4); return next.length ? next.map(x => <div className="soon" key={x}><span>{mealOn(x, 's')!.name}</span><span className="muted">{x === today ? 'ce soir' : fmt(parse(x), { weekday: 'long' })}</span></div>) : <p className="muted">Rien de prévu pour l’instant.</p>; })()}</section>
+      </div>
+      <div className="script">à table</div>
+      <h1>Semaine du {fmt(monday, { day: 'numeric', month: 'long' })}</h1>
       <div className="row">{([['week', 'Semaine'], ['favs', 'Mes favoris'], ['batch', 'Batch cooking']] as const).map(([v, n]) => <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>{n}</button>)}</div>
 
       {view !== 'favs' && <div className="row"><button aria-label="Semaine précédente" onClick={() => setDate(iso(addDays(d, -7)))}>‹</button>
-        <h3 className="grow" style={{ textAlign: 'center', margin: 0 }}>Semaine du {fmt(monday, { day: 'numeric', month: 'long' })}</h3>
+        <span className="grow" />
         <button aria-label="Semaine suivante" onClick={() => setDate(iso(addDays(d, 7)))}>›</button></div>}
 
       {view === 'week' && <div className="cols">
-        <section className="card" aria-label="Mon Thermomix">
+        <section className="robot" aria-label="Mon Thermomix">
           <img src="/tm7.webp" alt="Mon Thermomix TM7" style={{ display: 'block', width: 150, margin: '0 auto 8px' }} />
+          <div className="card">
           <div className="row"><button aria-label="Jour précédent" onClick={() => setBotDay(iso(addDays(parse(botDay), -1)))}>‹</button>
             <div className="grow" style={{ textAlign: 'center' }}><div className="muted">{botDay === today ? 'Ce soir' : fmt(parse(botDay), { weekday: 'long', day: 'numeric' }) + ' · soir'}</div><div className="serif" style={{ fontSize: 22 }}>{dish?.name ?? 'Rien de prévu'}</div></div>
             <button aria-label="Jour suivant" onClick={() => setBotDay(iso(addDays(parse(botDay), 1)))}>›</button></div>
           {dish?.url ? <a className="btn go wide" href={dish.url} target="_blank" rel="noopener noreferrer">Cuisiner avec Cookidoo ↗</a> : <button className="wide" onClick={() => setPick({ date: botDay, slot: 's' })}>Choisir ou modifier</button>}
-          <Timer />
-        </section>
-        <section className="card">
-          <h2>La <em>semaine</em></h2>
-          <p className="muted">{planned} dîner{planned > 1 ? 's' : ''} sur 7 prévu{planned > 1 ? 's' : ''}</p>
-          <div className="menu"><span /><span className="muted">Midi</span><span className="muted">Soir</span>
-            {days.map(day => <div key={day} style={{ display: 'contents' }}><b className={day === today ? 'today' : ''}>{fmt(parse(day), { weekday: 'short', day: 'numeric' })}</b>{cell(day, 'l')}{cell(day, 's')}</div>)}
           </div>
+          <div className="card"><Timer /></div>
         </section>
+        <div>
+          {days.map(day => <section className={day === today ? 'card mday now' : 'card mday'} key={day}><h3>{fmt(parse(day), { weekday: 'short', day: 'numeric' })}</h3>
+            {(['l', 's'] as const).map(slot => { const m = mealOn(day, slot); return <div key={slot} className={m ? 'slot full' : 'slot'}><button className="cell" aria-label={`${when({ date: day, slot })} : ${m?.name ?? 'libre'}`} onClick={() => setPick({ date: day, slot })}><small>{slot === 'l' ? 'Midi' : 'Soir'}</small>{m?.name ?? '+'}</button>{m?.url && <a href={m.url} target="_blank" rel="noopener noreferrer">Cookidoo ↗</a>}</div>; })}
+          </section>)}
+        </div>
       </div>}
 
       {view === 'favs' && <section className="card"><h2>Mes <em>favoris</em></h2>
