@@ -5,6 +5,7 @@ import { eventsOn, fmt, holidays, iso, members } from './days';
 import { dayKind } from '../api/_days.js';
 import { calOn, useICloud } from './icloud';
 import { Outfit, type Look } from './wardrobe';
+import { saint } from './saints';
 import { SKY, useMeteo } from './meteo';
 
 // Louis Segond 1910 (domaine public)
@@ -39,7 +40,7 @@ export default function Wake({ close }: { close: () => void }) {
           <div className="sc"><Layer n="lumieres" cls="lumieres" />{BIRDS.map(([x, y, d]) => <svg key={x} className="oiseau" viewBox="0 0 16 8" style={{ left: x + '%', top: y + '%', ...delay(d) }}><path d="M0 2Q4 0 8 5Q12 0 16 2" fill="none" stroke="#4a3f4d" strokeWidth="1.5" /></svg>)}</div>
         </div>
         <div className="wake-cards">
-          <section className="card monte center" style={delay(5)}><div className="script">{fmt(now, { weekday: 'long', day: 'numeric', month: 'long' })}</div><h1>Bonjour{name && <> <em>{name}</em></>}</h1></section>
+          <section className="card monte center" style={delay(5)}><div className="script">{fmt(now, { weekday: 'long', day: 'numeric', month: 'long' })}</div><h1>Bonjour{name && <> <em>{name}</em></>}</h1><p className="muted">Fête du jour : {saint(now)}</p></section>
           {fresh && <section className="card monte" style={{ ...delay(5.6), display: 'flex', alignItems: 'center', gap: 14 }}><span className="serif" style={{ fontSize: 48, lineHeight: 1 }}>{meteo.now}°</span>
             <span style={{ fontSize: 13 }}>{SKY[meteo.code] ?? 'Variable'} à Saint-Félix-de-Lodez<br /><span className="muted">min. {meteo.min}° · pluie {meteo.rain} % · rafales {meteo.wind} km/h</span></span></section>}
           <section className="card monte" style={delay(6.2)}><h2>Mes <em>rendez-vous</em></h2>

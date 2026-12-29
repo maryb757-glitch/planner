@@ -379,3 +379,6 @@ div.inline input{flex:1;min-width:0}
 @keyframes aile{to{transform:scaleY(-.6)}}
 @keyframes monte{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.wake,.wake *{animation:none!important}}
+.fete{margin:4px 0;font:500 19px/1.25 var(--serif)}
+.fete b{color:#e3c47e;font-weight:600}
+.fete span{font-size:14px;opacity:.75}

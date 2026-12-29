@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { get, put, list, newId, remove } from './store';
 import { addDays, eventsOn, fmt, holidayOn, iso, members, slotsFor } from './days';
+import { saint } from './saints';
 import { SKY, useMeteo } from './meteo';
 import { Outfit, type Look } from './wardrobe';
 import { calOn, useICloud } from './icloud';
@@ -35,6 +36,7 @@ function Almanac() {
       <div style={{ flex: '1 1 160px', minWidth: 0 }}>
         <div className="script" style={{ color: '#e3c47e' }}>éphéméride</div>
         <div className="serif" style={{ fontSize: 22, lineHeight: 1.15 }}>{m.name}</div>
+        <div className="fete">Fête du jour : <b>{saint(now)}</b><span> · demain : {saint(addDays(now, 1))}</span></div>
         <div style={{ fontSize: 13, opacity: .9 }}>éclairée à {m.pct} % · {m.next} vers le {fmt(m.date, { day: 'numeric', month: 'short' })}</div>
       </div>
       <div className="foot">{dayNumber(now)}e jour de l’année · semaine {weekNumber(now)}<br />Soleil en {sign(now)}</div>
