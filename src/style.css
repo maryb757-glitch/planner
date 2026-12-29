@@ -382,3 +382,6 @@ div.inline input{flex:1;min-width:0}
 .fete{margin:4px 0;font:500 19px/1.25 var(--serif)}
 .fete b{color:#e3c47e;font-weight:600}
 .fete span{font-size:14px;opacity:.75}
+.horo{padding:10px 0;border-bottom:1px solid #eee4d2}
+.horo p{margin:6px 0;line-height:1.5}
+.horo a{color:#8a6a45;font-size:13px}

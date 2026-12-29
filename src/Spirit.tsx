@@ -5,6 +5,7 @@ import { fmt, members, parse } from './days';
 import { moon, phases, sign } from './moon';
 import { Hero, Title } from './deco';
 import { PhotoButton } from './ui';
+import Horoscope from './Horoscope';
 
 type Note = { list: 'intent' | 'astro'; t: string; n: number };
 type Draw = { title: string; note: string; n: number };
@@ -126,6 +127,7 @@ function Collection() {
 function Astrology() {
   return (
     <div className="cols">
+      <Horoscope />
       <section className="card"><Title icon="moon" a="Les signes de la" b="famille" />
         {members().filter(m => m.birth).map(m => { const s = sign(parse(m.birth!)); return (
           <div className="line" key={m.id}><span className="glyph" aria-hidden="true">{GLYPHS[s]}{'\uFE0E'}</span><span className="grow">{m.name}<br /><span className="muted">{s}</span></span></div>); })}
