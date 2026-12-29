@@ -76,10 +76,9 @@ function HomeView({ open, pay, split: openSplit, config }: { open: Open; pay: ()
   const spends = all.filter(x => x.kind === 'spend' && x.month === m).sort((a, b) => b.t - a.t);
   const correct = () => open({
     title: 'Mon solde bancaire', note: 'Recopiez le solde affiché par votre banque. Cochez d’abord les prélèvements et revenus déjà passés.',
-    init: { amount: String(s.balance).replace('.', ','), month: m },
-    fields: [{ k: 'amount', label: 'Solde actuel €' }, ...(all.some(x => x.kind === 'inc') ? [] : [{ k: 'month', label: 'Mois en cours (celui que finance le dernier salaire)', type: 'month' } as Field])],
-    save: v => { const a = num(v.amount); if (!Number.isFinite(a)) return 'Indiquez le solde.';
-      if (/^\d{4}-\d{2}$/.test(v.month) && v.month !== m) put('budget', 'main', { month: v.month }); if (r2(a - s.balance)) B.move({ amount: r2(a - s.balance), label: 'Correction du solde', kind: 'adjust', month: v.month || m }); },
+    init: { amount: String(s.balance).replace('.', ',') },
+    fields: [{ k: 'amount', label: 'Solde actuel €' }],
+    save: v => { const a = num(v.amount); if (!Number.isFinite(a)) return 'Indiquez le solde.'; if (r2(a - s.balance)) B.move({ amount: r2(a - s.balance), label: 'Correction du solde', kind: 'adjust' }); },
   });
   return (
     <>
@@ -88,9 +87,9 @@ function HomeView({ open, pay, split: openSplit, config }: { open: Open; pay: ()
         <p>Solde bancaire <strong>{euro(s.balance)}</strong> · à prélever <strong>{euro(s.due)}</strong></p>
         <button className="wide" onClick={correct}>Corriger le solde</button>
       </section>
-      {!all.length && <p className="alert">Pour commencer : « Corriger le solde », puis vos revenus et dépenses automatiques dans « Mois ».</p>}
+      {!B.opened() && <p className="alert">Pour commencer : ajoutez vos revenus et dépenses automatiques dans « Mois », lancez le mois avec « Salaire reçu », puis « Corriger le solde ».</p>}
       {list<B.Todo>('btodo').map(t => <div className="next" key={t.id} style={{ marginBottom: 8 }}><span className="grow">Virement à faire<br /><b>{euro(t.amount)} vers {t.to}</b></span><button className="go" onClick={() => remove('btodo', t.id)}>Fait</button></div>)}
-      <button className="wide" style={{ marginBottom: 12 }} onClick={pay}>Salaire reçu : ouvrir le nouveau mois</button>
+      <button className="wide" style={{ marginBottom: 12 }} onClick={pay}>{B.opened() ? 'Salaire reçu : ouvrir le nouveau mois' : 'Salaire reçu : lancer ' + B.monthName(m)}</button>
       <Title icon="wallet" a="Mes" b="enveloppes" side={B.monthName(m)} />
       <div className="row"><button className="grow" onClick={openSplit}>Répartir : {euro(B.money(m).free)}</button><button className="grow" onClick={config}>Configurer</button></div>
       <div className="envs">{envs.map(e => { const c = B.cap(e, m), left = r2(c - B.spent(e.id, m)); return (
@@ -207,7 +206,7 @@ function Credits({ open }: { open: Open }) {
             <p className="muted">{paid} paiement{paid > 1 ? 's' : ''} sur {f.total} · {left ? 'fin en ' + B.monthName(B.addMonth(cur, Math.max(0, months - 1))) : 'terminé'}</p>
             <div className="row" style={{ margin: 0 }}><span className="grow">Reste {euro(left * f.amount)}</span><button onClick={() => open(fixedForm(f))}>Modifier</button></div>
           </section>)}
-          {!all.length && <p className="muted">Aucun crédit enregistré.</p>}
+          {!B.opened() && <p className="muted">Aucun crédit enregistré.</p>}
           <button className="wide go" onClick={() => open(fixedForm(undefined, true))}>Ajouter un crédit</button>
         </div>
         {length > 0 && <section className="card"><Title icon="calendar" a="Total" b="mois par mois" />
@@ -240,7 +239,7 @@ function HealthRefunds() {
             }}>{done ? 'Reçu ✓' : 'Reçu ?'}</button></div>); })}
         <p className="muted">Reste à charge : {euro(Math.max(0, x.paid - got(x)))}</p>
       </section>)}</div>
-      {!all.length && <p className="muted">Pour suivre un soin : « + Dépense », puis cochez « Santé : à me faire rembourser ». La ligne apparaît aussi dans Santé › Remboursements.</p>}
+      {!B.opened() && <p className="muted">Pour suivre un soin : « + Dépense », puis cochez « Santé : à me faire rembourser ». La ligne apparaît aussi dans Santé › Remboursements.</p>}
     </>
   );
 }
@@ -323,7 +322,7 @@ function debitForm(g: B.Goal): FormSpec {
   };
 }
 function Savings({ open }: { open: Open }) {
-  const goals = B.goals(), next = B.addMonth(B.curMonth(), 1);
+  const goals = B.goals(), next = B.nextSaving();
   const accounts = [...new Set(goals.map(g => g.account))];
   const gifts = sum(list<{ amount: string }>('gifts'), x => num(x.amount) || 0);
   return (
@@ -346,9 +345,9 @@ function Savings({ open }: { open: Open }) {
 // ---------- nouveau mois ----------
 function Pay({ close, done }: { close: () => void; done: () => void }) {
   // le mois et les montants sont figés à l'ouverture du volet
-  const [{ month, rest, goals, needs, incomes }] = useState(() => {
-    const s = B.summary(), month = B.addMonth(s.month, 1), goals = B.goals();
-    return { month, rest: Math.max(0, s.rest), goals, needs: goals.map(g => B.need(g, month)), incomes: B.incomes() };
+  const [{ month, first, rest, goals, needs, incomes }] = useState(() => {
+    const s = B.summary(), first = !B.opened(), month = first ? s.month : B.addMonth(s.month, 1), goals = B.goals();
+    return { month, first, rest: first ? 0 : Math.max(0, s.rest), goals, needs: goals.map(g => B.need(g, month)), incomes: B.incomes() };
   });
   const [left, setLeft] = useState<Record<string, string>>({});
   const [got, setGot] = useState<Record<string, string>>(() => incomes[0] ? { [incomes[0].id]: incomes[0].usual ? String(incomes[0].usual).replace('.', ',') : '' } : {});
@@ -362,7 +361,7 @@ function Pay({ close, done }: { close: () => void; done: () => void }) {
     const received = Object.entries(got).map(([id, v]) => [id, num(v)] as const);
     if (!received.length) return setError('Choisissez le salaire arrivé.');
     if (received.some(([, a]) => !(a > 0))) return setError('Indiquez le montant exact de chaque salaire.');
-    put('budget', 'main', { month });
+    put('budget', 'main', { month, opened: true });
     for (const [id, a] of received) B.move({ amount: r2(a), label: incomes.find(i => i.id === id)!.name, kind: 'inc', ref: id, month }, `inc-${month}-${id}`);
     goals.forEach((g, i) => {
       if (needs[i]) B.addSave(g.id, needs[i], 'monthly', month);
@@ -376,9 +375,9 @@ function Pay({ close, done }: { close: () => void; done: () => void }) {
   };
   return (
     <Sheet title={'Salaire reçu · ' + B.monthName(month)} close={close}>
-      <p>Reste du mois dernier : <b>{euro(rest)}</b>. Combien pour chaque projet ?</p>
+      {!first && <><p>Reste du mois dernier : <b>{euro(rest)}</b>. Combien pour chaque projet ?</p>
       {goals.map(g => <Money key={g.id} label={g.name} value={left[g.id] ?? ''} set={v => { setLeft({ ...left, [g.id]: v }); setError(''); }} />)}
-      <p className={placed > rest ? 'alert' : 'muted'}>{placed > rest ? 'Il manque ' + euro(placed - rest) : 'Reste à placer : ' + euro(rest - placed) + ' (reste sur le compte)'}</p>
+      <p className={placed > rest ? 'alert' : 'muted'}>{placed > rest ? 'Il manque ' + euro(placed - rest) : 'Reste à placer : ' + euro(rest - placed) + ' (reste sur le compte)'}</p></>}
       <div className="next" style={{ display: 'block' }}>Virements à faire à la banque{accounts.map(x => <div key={x.a}><b>{euro(x.total)} vers {x.a}</b><div className="muted">{x.detail}</div></div>)}{!accounts.length && <div className="muted">Aucun pour le moment.</div>}</div>
       <p>Salaire arrivé :</p>
       <p className="muted">Un autre revenu arrive plus tard ? Ne rouvrez pas un mois : cochez-le dans « Mois ».</p>

@@ -24,7 +24,14 @@ const split = (m: string) => { const [y, mo] = m.split('-').map(Number); return 
 export const diff = (a: string, b: string) => split(a) - split(b);
 export const addMonth = (m: string, k: number) => { const n = split(m) + k; return `${Math.floor(n / 12)}-${String(n % 12 + 1).padStart(2, '0')}`; };
 export const monthName = (m: string) => new Date(m + '-15T12:00:00').toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' });
-export const curMonth = () => get<{ month?: string }>('budget', 'main', {}).month ?? iso(new Date()).slice(0, 7);
+// le budget commence en janvier 2027 (le salaire de fin décembre le finance)
+const START = '2027-01';
+const main = () => get<{ month?: string; opened?: boolean }>('budget', 'main', {});
+export const curMonth = () => { const m = main().month ?? iso(new Date()).slice(0, 7); return m < START ? START : m; };
+/** vrai dès qu'un mois a été ouvert avec « Salaire reçu » */
+export const opened = () => !!main().opened;
+/** premier mois pour lequel il reste à mettre de l'argent de côté */
+export const nextSaving = () => opened() ? addMonth(curMonth(), 1) : curMonth();
 
 // ---------- réglages (valeurs de départ tant que rien n'est modifié) ----------
 export const envs = () => get<{ list: Env[] } | null>('budget', 'envs', null)?.list
@@ -78,7 +85,7 @@ export const need = (g: Goal, month: string) => g.aim > 0 ? Math.ceil(Math.max(0
 export function saving(month: string) {
   const done = list<Save>('bsave').filter(x => x.kind === 'monthly' && x.month === month);
   if (done.length) return sum(done, x => x.amount);
-  const from = month === curMonth() ? addMonth(month, 1) : month;
+  const from = month === curMonth() ? nextSaving() : month;
   return sum(goals(), g => need(g, from));
 }
 
