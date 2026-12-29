@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import Wake from './Wake';
 import Home from './Home';
 import Agenda from './Agenda';
-import Meals from './Meals';
+import Achats from './Achats';
 import Health from './Health';
 import House from './House';
 import Events from './Events';
@@ -20,7 +20,7 @@ import { Svg } from './deco';
 const ICONS: Record<string, string> = {
   home: 'M3 11l9-8 9 8M5 10v10h14V10',
   agenda: 'M4 6h16v15H4zM4 10h16M8 3v5M16 3v5',
-  meals: 'M7 3v18M4.500 3v5a2.500 2.500 0 0 0 5 0V3M17 21V3c-2.200 1.400-3.300 4-3.300 9H17',
+  achats: 'M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2',
   events: 'M4 10h16v10H4zM3 7h18v3H3zM12 7v13M12 7C9 7 7 6 7.500 4.500S11 3.500 12 7c1-3.500 4-4 4.500-2.500S15 7 12 7',
   spirit: 'M19 14.500A8 8 0 0 1 9.500 5 8 8 0 1 0 19 14.500z',
   culture: 'M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13',
@@ -38,7 +38,7 @@ const ICONS: Record<string, string> = {
 // three families, as in the mock-up ; the next sections are added here
 const GROUPS = [
   { name: 'quotidien', icon: 'day', tabs: [['home', 'Accueil'], ['agenda', 'Agenda'], ['budget', 'Budget'], ['notes', 'Notes']] },
-  { name: 'foyer', icon: 'home', tabs: [['house', 'Maison'], ['meals', 'Repas'], ['health', 'Santé'], ['events', 'Événements']] },
+  { name: 'foyer', icon: 'home', tabs: [['house', 'Maison'], ['achats', 'Achats'], ['health', 'Santé'], ['events', 'Événements']] },
   { name: 'pour moi', icon: 'me', tabs: [['dressing', 'Dressing'], ['care', 'Self care'], ['spirit', 'Spirituel'], ['culture', 'Culture'], ['life', 'Ma vie'], ['settings', 'Réglages']] },
 ];
 const Icon = ({ id }: { id: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[id]} /></svg>;
@@ -68,7 +68,7 @@ export default function App() {
         {storageError && <p className="alert">{storageError}</p>}
         {tab === 'home' && <Home go={go} wake={() => setWake(true)} />}
         {tab === 'agenda' && <Agenda />}
-        {tab === 'meals' && <Meals />}
+        {tab === 'achats' && <Achats />}
         {tab === 'house' && <House />}
         {tab === 'events' && <Events />}
         {tab === 'spirit' && <Spirit />}

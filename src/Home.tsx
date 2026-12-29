@@ -5,7 +5,6 @@ import { saint } from './saints';
 import { SKY, useMeteo } from './meteo';
 import { Outfit, type Look } from './wardrobe';
 import { calOn, useICloud } from './icloud';
-import { mealOn } from './meals';
 import { euro, summary } from './budget';
 import { Hero, Svg, Title } from './deco';
 import { dayNumber, moon, sign, weekNumber } from './moon';
@@ -155,7 +154,6 @@ export default function Home({ go, wake }: { go: (t: string) => void; wake: () =
   const now = new Date(), today = iso(now), h = now.getHours();
   const outfit = get<Look | null>('worn', today, null);
   const ical = useICloud(today);
-  const dinner = mealOn(today, 's');
   const events = [...eventsOn(today).map(e => ({ id: e.id, time: e.time, title: e.title })), ...calOn(ical.events, today).map(({ e, time }) => ({ id: e.id, time, title: e.title }))].sort((a, b) => a.time.localeCompare(b.time));
   return (
     <>
@@ -169,12 +167,6 @@ export default function Home({ go, wake }: { go: (t: string) => void; wake: () =
         <Almanac />
         <MyDay today={today} events={events} go={go} />
         <Family today={today} />
-        <section className="card">
-          <Title icon="plate" a="Ce" b="soir" />
-          <div className="row" style={{ margin: 0 }}><span className="serif grow" style={{ fontSize: 22 }}>{dinner?.name ?? 'Dîner à prévoir'}</span>
-            {dinner?.url && <a className="btn go" href={dinner.url} target="_blank" rel="noopener noreferrer">Cookidoo ↗</a>}
-            <button onClick={() => go('meals')}>Repas</button></div>
-        </section>
         <section className="card">
           <Title icon="wallet" a="Mon" b="budget" />
           <div className="row" style={{ margin: 0 }}><span className="grow"><span className="muted">Reste du mois</span><br /><span className="serif" style={{ fontSize: 30 }}>{euro(summary().rest)}</span></span><button onClick={() => go('budget')}>Budget</button></div>
