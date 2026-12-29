@@ -30,6 +30,19 @@ const chores = () => list<Chore>('chores');
 const doneOn = (date: string) => get<{ ids: string[] }>('choredone', date, { ids: [] }).ids;
 
 // ---------- cleaning, with the bouquet of the day ----------
+/** things to do or buy, filled here or from Notes */
+function Errands() {
+  const [what, setWhat] = useState('');
+  const l = list<{ list: string; what: string; done: boolean; n: number }>('todos').filter(t => t.list === 'house').sort((a, b) => a.n - b.n);
+  return (
+    <section className="card"><h2>À faire <em>et à acheter</em></h2>
+      {l.map(({ id, ...t }) => <div className="line" key={id}><label className="grow check"><input type="checkbox" checked={t.done} onChange={() => put('todos', id, { ...t, done: !t.done })} /><span className={t.done ? 'struck' : ''}>{t.what}</span></label><Del what={t.what} col="todos" id={id} /></div>)}
+      <form className="inline" onSubmit={e => { e.preventDefault(); if (!what.trim()) return; put('todos', newId(), { list: 'house', what: what.trim(), done: false, n: Date.now() }); setWhat(''); }}>
+        <input aria-label="À faire ou à acheter" placeholder="À faire ou à acheter" value={what} onChange={e => setWhat(e.target.value)} /><button>Ajouter</button></form>
+    </section>
+  );
+}
+
 function Cleaning() {
   const [day, setDay] = useState(todayIndex);
   const [t, setT] = useState({ what: '', room: '' });
@@ -227,7 +240,7 @@ export default function House() {
       <div className="script">chez nous</div>
       <h1>Maison</h1>
       <div className="row">{VIEWS.map(v => <button key={v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>{v}</button>)}</div>
-      {view === 'Ménage' && <Cleaning />}
+      {view === 'Ménage' && <><Cleaning /><Errands /></>}
       {view === 'Lessive' && <Laundry />}
       {view === 'Entretien' && <Care />}
       {view === 'Garanties' && <Warranties />}
