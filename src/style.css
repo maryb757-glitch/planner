@@ -333,3 +333,49 @@ form.inline input{flex:1;min-width:0}
 .pin>div{display:flex;justify-content:space-between;align-items:center}
 div.inline{display:flex;gap:8px;align-items:center}
 div.inline input{flex:1;min-width:0}
+.wakebtn{margin-bottom:12px}
+.wake{position:fixed;inset:0;z-index:50;overflow-y:auto;background:#F5F0E4}
+.dusk{position:fixed;inset:0;z-index:-1;pointer-events:none;background:#14161f;opacity:0;animation:dusk 8s ease both}
+.wake-in{max-width:480px;margin:0 auto}
+.scene{position:relative;aspect-ratio:390/460;overflow:hidden}
+.sc{position:absolute;inset:0;pointer-events:none}
+.sc img{position:absolute;left:0;top:0;width:100%;height:100%}
+.jour{background:linear-gradient(#8fadc4,#c9cfd0 40%,#f3d9b4 58%,#f2b488 72%)}
+.nuit{background:linear-gradient(#0d1533,#27305a 55%,#54466b);opacity:0;animation:nuit 7s ease both}
+.aurore{background:linear-gradient(#4a5a8c,#a87f9c 42%,#f09a7a 62%,#ffc58a);opacity:0;animation:aurore 9s ease both}
+.teinte{top:43%;background:linear-gradient(#2a3568,#38426f);mix-blend-mode:multiply;opacity:0;animation:teinte 8s ease both;-webkit-mask:linear-gradient(transparent,#000 70px);mask:linear-gradient(transparent,#000 70px)}
+.terre img{animation:terre 8s ease both}
+.etoile{position:absolute;border-radius:50%;background:#fff;opacity:0;animation:etoile 4.5s ease both}
+.lune{position:absolute;left:77%;top:12%;width:30px;height:30px;border-radius:50%;box-shadow:-8px 5px 0 0 #f3ecd8;rotate:-10deg;opacity:0;animation:lune 4.5s ease both}
+.astre{position:absolute;left:30%;top:32%;width:17.4%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#fffef6,#ffe9b0 60%,#ffc977);box-shadow:0 0 34px 18px rgba(255,218,150,.7),0 0 120px 70px rgba(255,190,130,.4);animation:lever 8s cubic-bezier(.35,.55,.3,1) both}
+.rayons{position:absolute;left:-38.5%;top:-26%;width:154%;aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(rgba(255,236,190,.34) 0 5deg,transparent 5deg 17deg);-webkit-mask:radial-gradient(circle,#000 8%,transparent 62%);mask:radial-gradient(circle,#000 8%,transparent 62%);opacity:.55;animation:rayons 9s ease both,tourne 90s linear infinite}
+.sc img.nuage{left:-4.6%;width:109.2%;animation:derive 40s linear infinite alternate,paraitre 7s ease both}
+.sc img.brume{left:-4.6%;width:109.2%;animation:derive 26s ease-in-out infinite alternate}
+.sc img.lumieres{opacity:0;animation:lampes 9s ease both}
+.oiseau{position:absolute;width:16px;height:8px;opacity:0;animation:vol 9s linear both}
+.oiseau path{animation:aile .5s ease-in-out infinite alternate;transform-origin:8px 5px}
+.wake-cards{position:relative;margin-top:-40px;padding:0 14px 30px}
+.wake-cards .card{margin-bottom:12px}
+.wake-cards h1{margin:0}
+.wake-cards h1 em{color:#8a6444}
+.monte{animation:monte 1s ease both}
+.psalm{text-align:center}
+.psalm>p:not(.muted){font:500 19px/1.4 var(--serif);margin:0 0 8px}
+.psalm sup{color:#8a6444;margin-right:4px}
+@keyframes dusk{0%,20%{opacity:1}55%{opacity:.65}100%{opacity:0}}
+@keyframes nuit{0%,18%{opacity:1}100%{opacity:0}}
+@keyframes aurore{0%,12%{opacity:0}45%,58%{opacity:1}100%{opacity:0}}
+@keyframes teinte{0%,15%{opacity:.92}55%{opacity:.4}100%{opacity:0}}
+@keyframes terre{0%,15%{filter:brightness(.6) saturate(.6)}55%{filter:brightness(.92) saturate(1.15) sepia(.28)}100%{filter:none}}
+@keyframes etoile{0%{opacity:0}15%,45%{opacity:.95}100%{opacity:0}}
+@keyframes lune{0%{opacity:0;translate:0 0}15%,40%{opacity:1}100%{opacity:0;translate:18px 70px}}
+@keyframes lever{0%,22%{translate:0 250%}100%{translate:0 0}}
+@keyframes rayons{0%,55%{opacity:0}100%{opacity:.55}}
+@keyframes tourne{to{rotate:360deg}}
+@keyframes derive{from{translate:-14px 0}to{translate:14px 0}}
+@keyframes paraitre{0%,25%{opacity:0}100%{opacity:1}}
+@keyframes lampes{0%,45%{opacity:1}62%,100%{opacity:0}}
+@keyframes vol{0%,62%{opacity:0;translate:0 0}68%{opacity:.8}100%{opacity:.8;translate:250px -55px}}
+@keyframes aile{to{transform:scaleY(-.6)}}
+@keyframes monte{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.wake,.wake *{animation:none!important}}

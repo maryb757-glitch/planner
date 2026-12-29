@@ -1,17 +1,11 @@
 import { get, list } from './store';
+import { DEFAULT } from '../api/_vacances.js';
 export type Slot = { s: string; e: string; l: string };
 export type Member = { id: string; name: string; color: string; birth?: string; holidayRule: 'off' | 'same' | 'nounou'; school: Record<string, Slot[]>; holiday: Record<string, Slot[]> };
 export type Holiday = { name: string; from: string; to: string };
 export type Event = { id: string; title: string; date: string; time: string; who: string; repeat: '' | 'week' | 'month' | 'year' };
 
-// zone C, 2026-2027 (education.gouv.fr) ; modifiables dans Réglages
-export const DEFAULT_HOLIDAYS: Holiday[] = [
-  { name: 'Toussaint', from: '2026-10-17', to: '2026-11-01' },
-  { name: 'Noël', from: '2026-12-19', to: '2027-01-03' },
-  { name: 'Hiver', from: '2027-02-06', to: '2027-02-21' },
-  { name: 'Printemps', from: '2027-04-03', to: '2027-04-18' },
-  { name: 'Été', from: '2027-07-03', to: '2027-08-31' },
-];
+export const DEFAULT_HOLIDAYS: Holiday[] = DEFAULT;
 export const holidays = () => get<Holiday[]>('settings', 'holidays', DEFAULT_HOLIDAYS);
 export const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const parse = (s: string) => new Date(s + 'T12:00:00');

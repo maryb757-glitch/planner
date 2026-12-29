@@ -1,29 +1,16 @@
 import { useEffect, useState } from 'react';
 import { get, put, list, newId, remove } from './store';
 import { addDays, eventsOn, fmt, holidayOn, iso, members, slotsFor } from './days';
+import { SKY, useMeteo } from './meteo';
 import { Outfit, type Look } from './wardrobe';
 import { calOn, useICloud } from './icloud';
 import { mealOn } from './meals';
 import { Hero, Svg, Title } from './deco';
 import { dayNumber, moon, sign, weekNumber } from './moon';
 
-const SKY: Record<number, string> = { 0: 'Grand soleil', 1: 'Plutôt ensoleillé', 2: 'Partiellement nuageux', 3: 'Nuageux', 45: 'Brouillard', 48: 'Brouillard givrant', 51: 'Bruine', 53: 'Bruine', 55: 'Bruine', 61: 'Pluie faible', 63: 'Pluie', 65: 'Forte pluie', 71: 'Neige faible', 73: 'Neige', 75: 'Forte neige', 80: 'Averses', 81: 'Averses', 82: 'Fortes averses', 95: 'Orage', 96: 'Orage', 99: 'Orage' };
 const icon = (code: number) => code <= 1 ? 'sun' : code === 2 ? 'meteo' : code < 51 ? 'cloud' : 'rain';
-type Meteo = { now: number; code: number; min: number; rain: number; wind: number; days: { d: string; code: number; max: number; min: number }[]; at: number };
-
 function Weather() {
-  const [w, setW] = useState<Meteo | null>(() => { try { const m = JSON.parse(localStorage.getItem('meteo2')!); return m; } catch { return null; } });
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    // Saint-Félix-de-Lodez ; service open-meteo.com, sans clé
-    fetch('https://api.open-meteo.com/v1/forecast?latitude=43.6586&longitude=3.4667&current=temperature_2m,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_gusts_10m_max&timezone=Europe%2FParis&forecast_days=5')
-      .then(r => { if (!r.ok) throw 0; return r.json(); })
-      .then(j => {
-        const q = j.daily, m: Meteo = { now: Math.round(j.current.temperature_2m), code: j.current.weather_code, min: Math.round(q.temperature_2m_min[0]), rain: q.precipitation_probability_max[0], wind: Math.round(q.wind_gusts_10m_max[0]), at: Date.now(),
-          days: q.time.slice(1).map((d: string, i: number) => ({ d, code: q.weather_code[i + 1], max: Math.round(q.temperature_2m_max[i + 1]), min: Math.round(q.temperature_2m_min[i + 1]) })) };
-        setW(m); localStorage.setItem('meteo2', JSON.stringify(m));
-      }).catch(() => setFailed(true));
-  }, []);
+  const { w, failed } = useMeteo();
   const fresh = w && iso(new Date(w.at)) === iso(new Date());
   return (
     <section className="card">
@@ -161,7 +148,7 @@ function Mood({ today }: { today: string }) {
   );
 }
 
-export default function Home({ go }: { go: (t: string) => void }) {
+export default function Home({ go, wake }: { go: (t: string) => void; wake: () => void }) {
   const now = new Date(), today = iso(now), h = now.getHours();
   const outfit = get<Look | null>('worn', today, null);
   const ical = useICloud(today);
@@ -173,6 +160,7 @@ export default function Home({ go }: { go: (t: string) => void }) {
       {members().length === 0 && list('events').length === 0 && (
         <section className="card"><h2>Bienvenue</h2><p>Commencez par importer votre fichier <b>mes-donnees.json</b> pour retrouver les emplois du temps.</p><button className="go wide" onClick={() => go('settings')}>Importer mes données</button></section>
       )}
+      {h >= 4 && h < 11 && <button className="wide wakebtn" onClick={wake}>☀ Voir mon réveil</button>}
       <div className="cols">
         <Weather />
         <Almanac />

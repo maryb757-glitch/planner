@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { cloud, exportData, importData, put, sync, syncState } from './store';
+import Reveil from './Reveil';
 import { holidays, iso, type Holiday } from './days';
 
-export default function Settings() {
+export default function Settings({ wake }: { wake: () => void }) {
   const [msg, setMsg] = useState('');
   const [email, setEmail] = useState(''), [password, setPassword] = useState('');
   const save = () => {
@@ -33,6 +34,7 @@ export default function Settings() {
         </form>
         <button className="wide" onClick={() => sync()}>Synchroniser maintenant</button>
       </section>}
+      <Reveil preview={wake} />
       <section className="card"><h2>Vacances <em>scolaires</em></h2>
         {hol.map((h, i) => <div key={i}>
           <input aria-label="Nom" value={h.name} onChange={e => setHol(i, { name: e.target.value })} />

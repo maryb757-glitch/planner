@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import Wake from './Wake';
 import Home from './Home';
 import Agenda from './Agenda';
 import Meals from './Meals';
@@ -45,10 +46,18 @@ export default function App() {
   useStore();
   const [tab, setTab] = useState<string>('home');
   const [open, setOpen] = useState('');
+  const [wake, setWake] = useState(() => new URLSearchParams(location.search).has('reveil'));
+  useEffect(() => {
+    if (location.search.includes('reveil')) history.replaceState(null, '', '/');
+    const hear = (e: MessageEvent) => { if (e.data === 'reveil') setWake(true); };
+    navigator.serviceWorker?.addEventListener('message', hear); navigator.serviceWorker?.startMessages();
+    return () => navigator.serviceWorker?.removeEventListener('message', hear);
+  }, []);
   const go = (id: string) => { setTab(id); setOpen(''); scrollTo(0, 0); };
   const group = GROUPS.find(g => g.name === open);
   return (
     <>
+      {wake && <Wake close={() => { setWake(false); go('home'); }} />}
       <nav className="side" aria-label="Menu">
         <div className="brand">Ma Maison <em>Intérieure</em></div>
         {GROUPS.map(g => <div key={g.name}><h4>{g.name}</h4>{g.tabs.map(([id, name]) => <button key={id} aria-current={tab === id} onClick={() => go(id)}><Icon id={id} />{name}</button>)}</div>)}
@@ -56,7 +65,7 @@ export default function App() {
       <header className="top"><span>Ma Maison Intérieure</span><button aria-label="Réglages" onClick={() => go('settings')}><Svg name="gear" size={22} /></button></header>
       <main className={'page page-' + tab}>
         {storageError && <p className="alert">{storageError}</p>}
-        {tab === 'home' && <Home go={go} />}
+        {tab === 'home' && <Home go={go} wake={() => setWake(true)} />}
         {tab === 'agenda' && <Agenda />}
         {tab === 'meals' && <Meals />}
         {tab === 'house' && <House />}
@@ -68,7 +77,7 @@ export default function App() {
         {tab === 'life' && <Life />}
         {tab === 'health' && <Health />}
         {tab === 'dressing' && <Dressing />}
-        {tab === 'settings' && <Settings />}
+        {tab === 'settings' && <Settings wake={() => setWake(true)} />}
       </main>
       {group && <div className="shade" onClick={() => setOpen('')} />}
       <nav className="bar" aria-label="Rubriques">
