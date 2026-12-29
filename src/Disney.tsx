@@ -1,3 +1,4 @@
+import { have } from './budget';
 // Disneyland : un voyage tous les deux ans, une saison à chaque fois
 import { useState } from 'react';
 import { get, put } from './store';
@@ -55,6 +56,7 @@ export default function Disney({ back }: { back: () => void }) {
   const months = Math.max(0, (dep.getFullYear() - now.getFullYear()) * 12 + dep.getMonth() - now.getMonth());
   const family = members(), who = family.find(m => m.id === person) ?? family[0];
   const bag = who ? d.bag[who.id] ?? startBag(who.birth, date, T.season) : [];
+  const saved = have('disney') || num(d.saved);
   const done = d.plan.filter(x => x.done).length, total = d.money.reduce((s, m) => s + num(m.value), 0), idx = Math.min(day, d.days.length - 1);
   const ageAt = (birth: string) => { const b = parse(birth); let a = dep.getFullYear() - b.getFullYear(); if (dep.getMonth() < b.getMonth() || (dep.getMonth() === b.getMonth() && dep.getDate() < b.getDate())) a--; return a; };
   return (
@@ -79,9 +81,10 @@ export default function Disney({ back }: { back: () => void }) {
           <label className="check"><input type="checkbox" checked={b.done} onChange={() => set({ done: !b.done })} />{b.name}</label><input aria-label={b.name} placeholder={b.hint} value={b.info} onChange={e => set({ info: e.target.value })} /></div>; })}</section>
         <section className="card"><h2>Le <em>budget</em></h2>
           {d.money.map((m, i) => <label className="muted" key={m.name}>{m.name}<input inputMode="decimal" placeholder="€" value={m.value} onChange={e => save({ money: d.money.map((x, k) => k === i ? { ...x, value: e.target.value } : x) })} /></label>)}
-          <label className="muted">Déjà mis de côté<input inputMode="decimal" placeholder="€" value={d.saved} onChange={e => save({ saved: e.target.value })} /></label>
+          {have('disney') > 0 ? <p className="muted">Déjà mis de côté (Budget › Épargne) : <b>{euro(have('disney'))}</b></p>
+            : <label className="muted">Déjà mis de côté<input inputMode="decimal" placeholder="€" value={d.saved} onChange={e => save({ saved: e.target.value })} /></label>}
           <p className="serif" style={{ fontSize: 22 }}>Total prévu : {euro(total)}</p>
-          <p className="muted">{total > num(d.saved) && months > 0 ? `Il reste ${euro(total - num(d.saved))}, soit environ ${euro((total - num(d.saved)) / months)} par mois.` : total ? 'Budget atteint.' : 'Notez vos montants : je calcule la somme à mettre de côté.'}</p></section>
+          <p className="muted">{total > saved && months > 0 ? `Il reste ${euro(total - saved)}, soit environ ${euro((total - saved) / months)} par mois.` : total ? 'Budget atteint.' : 'Notez vos montants : je calcule la somme à mettre de côté.'}</p></section>
         <section className="card"><h2>Jour <em>par jour</em></h2>
           <div className="row">{d.days.map((_, i) => <button key={i} className={idx === i ? 'on' : ''} onClick={() => setDay(i)}>Jour {i + 1}</button>)}<button onClick={() => { save({ days: [...d.days, []] }); setDay(d.days.length); }}>+ Jour</button></div>
           {d.days[idx].map((text, i) => <div className="line" key={i}><span className="grow">{text}</span><button className="ghost" aria-label={`Supprimer ${text}`} onClick={() => save({ days: d.days.map((l, k) => k === idx ? l.filter((_, j) => j !== i) : l) })}>×</button></div>)}

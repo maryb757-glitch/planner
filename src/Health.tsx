@@ -7,7 +7,7 @@ import { Hero, Title } from './deco';
 type Treat = { name: string; who?: string; kind?: string; when?: string };
 type Measure = { kid: string; date: string; size: number | ''; weight: number | '' };
 type Vaccine = { kid: string; name: string; date: string; ok: boolean };
-type Refund = { label: string; who: string; date: string; paid: number; secu: string; mut: string };
+type Refund = { label: string; who: string; date: string; paid: number; secu: string; mut: string; budget?: boolean; payers?: string[] };
 type Appt = { what: string; who: string; last: string; next: string };
 type Pit = { ml: number; d: string; t: number };
 type Bag = { d: string; ml: number; lim: string };
@@ -125,8 +125,8 @@ function Refunds() {
           <div key={x.id} style={{ borderBottom: '1px solid #eee4d2', padding: '8px 0' }}>
             <div className="row" style={{ marginBottom: 4 }}><span className="grow">{x.label}<br /><span className="muted">{x.who} · {fr(x.date)} · payé {euros(x.paid)}</span></span><Del what={x.label} col="refunds" id={x.id} /></div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <label className="muted grow">Sécu €<input inputMode="decimal" value={x.secu} onChange={e => set({ secu: e.target.value })} /></label>
-              <label className="muted grow">Mutuelle €<input inputMode="decimal" value={x.mut} onChange={e => set({ mut: e.target.value })} /></label>
+              <label className="muted grow">CPAM €<input inputMode="decimal" disabled={!!get('bmove', `ref-${x.id}-secu`, null)} value={x.secu} onChange={e => set({ secu: e.target.value })} /></label>
+              <label className="muted grow">Mutuelle €<input inputMode="decimal" disabled={!!get('bmove', `ref-${x.id}-mut`, null)} value={x.mut} onChange={e => set({ mut: e.target.value })} /></label>
               <span className="muted" style={{ textAlign: 'right' }}>Reste<br /><b className="serif" style={{ fontSize: 20 }}>{euros(rest(x))}</b></span>
             </div>
           </div>); })}

@@ -6,6 +6,7 @@ import { SKY, useMeteo } from './meteo';
 import { Outfit, type Look } from './wardrobe';
 import { calOn, useICloud } from './icloud';
 import { mealOn } from './meals';
+import { euro, summary } from './budget';
 import { Hero, Svg, Title } from './deco';
 import { dayNumber, moon, sign, weekNumber } from './moon';
 
@@ -176,7 +177,7 @@ export default function Home({ go, wake }: { go: (t: string) => void; wake: () =
         </section>
         <section className="card">
           <Title icon="wallet" a="Mon" b="budget" />
-          <a className="app-link" href="https://app.arjbstudio.fr" target="_blank" rel="noopener noreferrer"><img src="/ibudget.png" alt="" />iBudgetAll</a>
+          <div className="row" style={{ margin: 0 }}><span className="grow"><span className="muted">Reste du mois</span><br /><span className="serif" style={{ fontSize: 30 }}>{euro(summary().rest)}</span></span><button onClick={() => go('budget')}>Budget</button></div>
         </section>
         <Water today={today} />
         <Vitamins today={today} />

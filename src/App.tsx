@@ -13,6 +13,7 @@ import SelfCare from './Care';
 import Notes from './Notes';
 import Dressing from './Dressing';
 import Settings from './Settings';
+import Budget from './Budget';
 import { useStore, storageError } from './store';
 import { Svg } from './deco';
 
@@ -31,15 +32,15 @@ const ICONS: Record<string, string> = {
   dressing: 'M12 8V7a2 2 0 1 1 2-2M12 8l9 7H3z',
   settings: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2',
   day: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.500v3M12 18.500v3M2.500 12h3M18.500 12h3M5.300 5.300l2.100 2.100M16.600 16.600l2.100 2.100M18.700 5.300l-2.100 2.100M7.400 16.600l-2.100 2.100',
+  budget: 'M4 7.500h14a2 2 0 0 1 2 2V19H4zM4 7.500 16 4v3.500M16 13.500h1',
   me: 'M12 20s-8-4.700-8-10.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8 2.500C20 15.300 12 20 12 20z',
 };
 // three families, as in the mock-up ; the next sections are added here
 const GROUPS = [
-  { name: 'quotidien', icon: 'day', tabs: [['home', 'Accueil'], ['agenda', 'Agenda'], ['notes', 'Notes']] },
+  { name: 'quotidien', icon: 'day', tabs: [['home', 'Accueil'], ['agenda', 'Agenda'], ['budget', 'Budget'], ['notes', 'Notes']] },
   { name: 'foyer', icon: 'home', tabs: [['house', 'Maison'], ['meals', 'Repas'], ['health', 'Santé'], ['events', 'Événements']] },
   { name: 'pour moi', icon: 'me', tabs: [['dressing', 'Dressing'], ['care', 'Self care'], ['spirit', 'Spirituel'], ['culture', 'Culture'], ['life', 'Ma vie'], ['settings', 'Réglages']] },
 ];
-const Budget = () => <a className="ibudget" href="https://app.arjbstudio.fr" target="_blank" rel="noopener noreferrer"><img src="/ibudget.png" alt="" />iBudgetAll</a>;
 const Icon = ({ id }: { id: string }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[id]} /></svg>;
 
 export default function App() {
@@ -74,6 +75,7 @@ export default function App() {
         {tab === 'culture' && <Culture />}
         {tab === 'care' && <SelfCare />}
         {tab === 'notes' && <Notes />}
+        {tab === 'budget' && <Budget />}
         {tab === 'life' && <Life />}
         {tab === 'health' && <Health />}
         {tab === 'dressing' && <Dressing />}
@@ -81,7 +83,7 @@ export default function App() {
       </main>
       {group && <div className="shade" onClick={() => setOpen('')} />}
       <nav className="bar" aria-label="Rubriques">
-        {group && <div className="pop">{group.tabs.filter(t => t[0] !== 'settings').map(([id, name]) => <button key={id} aria-current={tab === id} onClick={() => go(id)}><Icon id={id} />{name}</button>)}{group.name === 'foyer' && <Budget />}</div>}
+        {group && <div className="pop">{group.tabs.filter(t => t[0] !== 'settings').map(([id, name]) => <button key={id} aria-current={tab === id} onClick={() => go(id)}><Icon id={id} />{name}</button>)}</div>}
         {GROUPS.map(g => (
           <button key={g.name} className="family" aria-expanded={open === g.name} aria-current={g.tabs.some(t => t[0] === tab)} onClick={() => setOpen(open === g.name ? '' : g.name)}>
             <Icon id={g.icon} />{g.name}
