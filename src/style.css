@@ -442,3 +442,18 @@ button:disabled{opacity:.45}
 /* iPhone : sous 16 px, Safari zoome à chaque saisie */
 input,select,textarea{font-size:16px!important}
 .pin textarea{font-size:19px!important}
+
+/* budget : calendrier du solde prévu */
+.row.total{margin:6px 0 0;padding-top:6px;border-top:1px solid var(--line)}
+.bcal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;margin-bottom:12px}
+.bcal small{text-align:center;color:var(--soft);font-size:11px}
+.bcal button{display:flex;flex-direction:column;justify-content:space-between;min-width:0;height:56px;padding:4px 0;gap:0;border-radius:10px;border:1px solid #e6dac6;background:var(--card)}
+.bcal button b{font-size:12px;line-height:1}
+.bcal button span{font-size:10px;line-height:1;white-space:nowrap}
+.bcal button i{width:5px;height:5px;border-radius:3px}
+.bcal i.in{background:var(--green)}.bcal i.out{background:#594538}.bcal i.est{background:#B18B68}
+.bcal button.past{background:#E9DFD0}
+.bcal button.now{border:2px solid var(--camel)}
+.bcal button.neg{background:#f2d9d0;color:#8a3f26}
+.bcal button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:#FBF8F1}
+.bcal button[aria-pressed=true] i:not(:empty),.bcal button[aria-pressed=true] i.in,.bcal button[aria-pressed=true] i.out,.bcal button[aria-pressed=true] i.est{background:#FBF8F1}

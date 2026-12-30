@@ -169,7 +169,7 @@ export default function Home({ go, wake }: { go: (t: string) => void; wake: () =
         <Family today={today} />
         <section className="card">
           <Title icon="wallet" a="Mon" b="budget" />
-          <div className="row" style={{ margin: 0 }}><span className="grow"><span className="muted">Reste du mois</span><br /><span className="serif" style={{ fontSize: 30 }}>{euro(summary().rest)}</span></span><button onClick={() => go('budget')}>Budget</button></div>
+          <div className="row" style={{ margin: 0 }}><span className="grow"><span className="muted">Solde bancaire</span><br /><span className="serif" style={{ fontSize: 30 }}>{euro(summary().balance)}</span></span><button onClick={() => go('budget')}>Budget</button></div>
         </section>
         <Water today={today} />
         <Vitamins today={today} />

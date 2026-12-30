@@ -5,9 +5,9 @@ import { iso, members } from './days';
 
 export type Env = { id: string; name: string; cap: number };
 export type Goal = { id: string; name: string; aim: number; date: string; account: string; info?: string };
-export type Income = { id: string; name: string; usual: number };
-export type Fixed = { id: string; name: string; amount: number; day: number; total?: number; before?: number };
-export type Plan = { id: string; month: string; label: string; amount: number };
+export type Income = { id: string; name: string; usual: number; day?: number };
+export type Fixed = { id: string; name: string; amount: number; day: number; total?: number; before?: number; variable?: boolean; back?: { name: string; day: number; amount: number } };
+export type Plan = { id: string; month: string; label: string; amount: number; day?: number };
 export type Move = { id: string; amount: number; label: string; month: string; date: string; kind: string; env?: string; ref?: string; t: number };
 export type Save = { id: string; goal: string; amount: number; month: string; kind: string };
 export type Nanny = { id: string; month: string; date: string; paid: number; expected: number };
@@ -51,7 +51,7 @@ export const saveList = (id: 'envs' | 'goals' | 'incomes', l: unknown[]) => put(
 // ---------- mouvements ----------
 export const moves = () => list<Move>('bmove');
 export const balance = () => sum(moves(), x => x.amount);
-export function move(data: Omit<Move, 'id' | 'date' | 't' | 'month'> & { month?: string }, id: string = newId()) {
+export function move(data: Omit<Move, 'id' | 'date' | 't' | 'month'> & { month?: string; date?: string }, id: string = newId()) {
   put('bmove', id, { month: curMonth(), date: iso(new Date()), t: Date.now(), ...data });
 }
 export const moved = (id: string) => get<Omit<Move, 'id'> | null>('bmove', id, null);
@@ -73,11 +73,42 @@ export function active(f: Fixed, month: string) {
   const done = !!moved(fixedId(f));
   return (k === 0 && done) || k < (done ? 1 : 0) + f.total - paidCount(f);
 }
-export function toggleFixed(f: Fixed) {
-  const id = fixedId(f);
-  if (moved(id)) remove('bmove', id);
-  else move({ amount: -f.amount, label: f.name, kind: 'fix', ref: f.id }, id);
+
+// ---------- montants variables et remboursements liés ----------
+type Real = { amount?: number; back?: number };
+export type Back = { id: string; fid: string; month: string; label: string; name: string; expected: number };
+export type Late = { fid: string; month: string };
+const real = (f: Fixed, m: string) => get<Real>('bvar', `${m}-${f.id}`, {});
+export const amountOf = (f: Fixed, m = curMonth()) => { const x = moved(fixedId(f, m)); return x ? -x.amount : real(f, m).amount ?? f.amount; };
+export const backOf = (f: Fixed, m = curMonth()) => moved(`back-${m}-${f.id}`)?.amount ?? real(f, m).back ?? f.back?.amount ?? 0;
+export const isEstimate = (f: Fixed, m = curMonth()) => !!f.variable && !moved(fixedId(f, m)) && real(f, m).amount === undefined;
+const noteBack = (f: Fixed, m: string) => { if (f.back) put('bback', `${m}-${f.id}`, { fid: f.id, month: m, label: f.name, name: f.back.name, expected: backOf(f, m) }); };
+/** enregistre le vrai montant ; il sert aussi d'estimation pour les mois suivants */
+export function setReal(f: Fixed, m: string, amount: number, back: number) {
+  put('bvar', `${m}-${f.id}`, { amount: r2(amount), back: r2(back) });
+  const { id, ...data } = f;
+  put('bfixed', id, { ...data, amount: r2(amount), ...(f.back ? { back: { ...f.back, amount: r2(back) } } : {}) });
 }
+export function debit(f: Fixed, m = curMonth()) {
+  move({ amount: -amountOf(f, m), label: f.name, kind: 'fix', ref: f.id }, fixedId(f, m));
+  noteBack(f, m);
+}
+export function toggleFixed(f: Fixed, m = curMonth()) {
+  if (!moved(fixedId(f, m))) return debit(f, m);
+  remove('bmove', fixedId(f, m));
+  if (!moved(`back-${m}-${f.id}`)) remove('bback', `${m}-${f.id}`);
+}
+/** dépenses d'un mois précédent pas encore passées quand le mois a changé */
+export const lates = () => get<{ list: Late[] }>('budget', 'late', { list: [] }).list
+  .flatMap(x => { const f = fixed().find(y => y.id === x.fid); return f && !moved(fixedId(f, x.month)) ? [{ f, month: x.month }] : []; });
+export function carryOver() {
+  if (!opened()) return;
+  const m = curMonth();
+  const now = fixed().filter(f => active(f, m) && !moved(fixedId(f, m))).map(f => ({ fid: f.id, month: m }));
+  put('budget', 'late', { list: [...lates().map(x => ({ fid: x.f.id, month: x.month })), ...now] });
+}
+export const backs = () => list<Back>('bback').sort((a, b) => b.month.localeCompare(a.month));
+export const backId = (b: Back) => `back-${b.month}-${b.fid}`;
 
 // ---------- épargne conseillée ----------
 /** montant à mettre de côté au mois « month » pour arriver à l'objectif avant le mois visé */
@@ -90,24 +121,55 @@ export function saving(month: string) {
 }
 
 export const nannies = () => list<Nanny>('bnanny').sort((a, b) => b.date.localeCompare(a.date));
-export function nannyNet(month: string) {
-  const all = nannies(), here = all.filter(x => x.month === month);
-  return here.length ? sum(here, x => x.paid - x.expected) : all[0] ? r2(all[0].paid - all[0].expected) : 0;
-}
+// anciens paiements de nounou saisis à part : comptés pour leur mois seulement
+export const nannyNet = (month: string) => sum(nannies().filter(x => x.month === month), x => x.paid - x.expected);
 
 export const plans = () => list<Plan>('bplan').sort((a, b) => a.month.localeCompare(b.month));
 export function money(month: string) {
-  const here = plans().filter(p => p.month === month);
-  const inc = r2(sum(incomes(), i => moved(`inc-${month}-${i.id}`)?.amount ?? i.usual) + sum(here.filter(p => p.amount > 0), p => p.amount));
-  const auto = sum(fixed().filter(f => active(f, month)), f => f.amount);
+  const here = plans().filter(p => p.month === month), auto_ = fixed().filter(f => active(f, month));
+  const inc = r2(sum(incomes(), i => moved(`inc-${month}-${i.id}`)?.amount ?? i.usual) + sum(here.filter(p => p.amount > 0), p => p.amount)
+    + sum(auto_.filter(f => f.back), f => backOf(f, month)));
+  const auto = sum(auto_, f => amountOf(f, month));
   const bills = sum(here.filter(p => p.amount < 0), p => -p.amount);
   const nanny = nannyNet(month), saved = saving(month);
   return { inc, auto, bills, nanny, saved, free: r2(inc - auto - bills - nanny - saved) };
 }
 export function summary() {
   const m = curMonth();
-  const due = r2(sum(fixed().filter(f => active(f, m) && !moved(fixedId(f))), f => f.amount)
+  const due = r2(sum(fixed().filter(f => active(f, m) && !moved(fixedId(f))), f => amountOf(f, m))
+    + sum(lates(), x => amountOf(x.f, x.month))
     + sum(plans().filter(p => p.month <= m && p.amount < 0 && !moved('plan-' + p.id)), p => -p.amount));
   const bal = balance();
   return { month: m, balance: bal, due, rest: r2(bal - due) };
+}
+
+// ---------- calendrier : solde prévu chaque soir ----------
+export type Event = { key: string; day: number; label: string; amount: number; done: boolean; estimate?: boolean; note?: string };
+const dayIn = (m: string, date: string) => date.slice(0, 7) === m ? Number(date.slice(8)) : date < m ? 1 : 31;
+export function calendar() {
+  const m = curMonth(), [y, mo] = m.split('-').map(Number), length = new Date(y, mo, 0).getDate();
+  const today = iso(new Date()), thisMonth = today.slice(0, 7);
+  const T = thisMonth === m ? Number(today.slice(8)) : thisMonth < m ? 0 : length;
+  const clamp = (d: number) => Math.min(length, Math.max(1, d));
+  const events: Event[] = [];
+  // prévu : pas encore passé sur le compte ; un retard est reporté à aujourd'hui
+  const wait = (key: string, day: number, label: string, amount: number, estimate = false, note = 'prévu') =>
+    events.push({ key, day: clamp(Math.max(day, T)), label, amount, done: false, estimate, note: day < T ? 'en retard, pas encore coché' : note });
+  for (const i of incomes()) if (!moved(`inc-${m}-${i.id}`) && i.usual) wait(i.id, i.day ?? 1, i.name, i.usual);
+  for (const p of plans()) if ((p.month === m || (p.month < m && p.amount < 0)) && !moved('plan-' + p.id)) wait(p.id, p.month === m ? p.day ?? 1 : 1, p.label, p.amount);
+  for (const f of fixed()) if (active(f, m)) {
+    if (!moved(fixedId(f, m))) wait(f.id, f.day, f.name, -amountOf(f, m), isEstimate(f, m), isEstimate(f, m) ? 'estimation' : 'prévu');
+    if (f.back && !moved(`back-${m}-${f.id}`)) wait('back-' + f.id, f.back.day, f.back.name, backOf(f, m), !!f.variable && real(f, m).back === undefined);
+  }
+  for (const x of lates()) wait('late-' + x.f.id, 1, x.f.name, -amountOf(x.f, x.month), isEstimate(x.f, x.month), 'du mois précédent');
+  for (const b of backs()) if (b.month < m && !moved(backId(b))) wait(backId(b), 1, b.name, b.expected, false, 'du mois précédent');
+  if (!opened() && saving(m)) wait('saving', 1, 'Virement épargne', -saving(m));
+  for (const x of moves()) if (dayIn(m, x.date) <= length && (x.date.slice(0, 7) === m || x.month === m))
+    events.push({ key: x.id, day: clamp(dayIn(m, x.date)), label: x.label, amount: x.amount, done: true, note: x.date.slice(0, 7) === m ? 'passé' : 'passé le ' + x.date.slice(8) + '/' + x.date.slice(5, 7) });
+  const bal = balance(), all = moves();
+  const days = Array.from({ length }, (_, k) => {
+    const d = k + 1, end = `${m}-${String(d).padStart(2, '0')}`;
+    return d >= T ? r2(bal + sum(events.filter(e => !e.done && e.day <= d), e => e.amount)) : r2(bal - sum(all.filter(x => x.date > end && x.kind !== 'adjust'), x => x.amount));
+  });
+  return { month: m, today: T, first: (new Date(y, mo - 1, 1).getDay() + 6) % 7, days, events };
 }

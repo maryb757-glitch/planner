@@ -44,15 +44,16 @@ const Money = ({ label, value, set }: { label: string; value: string; set: (v: s
   <label className="line money"><span className="grow">{label}</span><input inputMode="decimal" placeholder="0 €" value={value} onChange={e => set(e.target.value)} /></label>;
 
 // ---------- saisie d'une dépense ----------
-function spendForm(env: string): FormSpec {
+function spendForm(env: string, date = iso(new Date())): FormSpec {
   const family = members().map(m => [m.name, m.name] as [string, string]);
   return {
     title: 'Nouvelle dépense', ok: 'Débiter le compte',
-    init: { amount: '', env, label: '', health: false, who: family[0]?.[0] ?? 'Moi', payers: ['secu', 'mut'] },
+    init: { amount: '', env, date, label: '', health: false, who: family[0]?.[0] ?? 'Moi', payers: ['secu', 'mut'] },
     fields: [
       { k: 'amount', label: 'Montant €', type: 'money' },
       { k: 'env', label: 'Enveloppe', type: 'choice', options: B.envs().map(e => [e.id, e.name]) },
       { k: 'label', label: 'Libellé (facultatif)' },
+      { k: 'date', label: 'Date de la dépense', type: 'date' },
       { k: 'health', label: 'Santé : à me faire rembourser', type: 'check' },
       { k: 'who', label: 'Pour qui', type: 'choice', options: family.length ? family : [['Moi', 'Moi']], show: v => v.health },
       { k: 'payers', label: 'Remboursé par', type: 'many', options: [['secu', 'CPAM'], ['mut', 'Mutuelle']], show: v => v.health },
@@ -61,41 +62,83 @@ function spendForm(env: string): FormSpec {
       const a = num(v.amount), e = B.envs().find(x => x.id === v.env);
       if (!(a > 0)) return 'Indiquez un montant.';
       if (!e) return 'Choisissez une enveloppe.';
+      if (!v.date || v.date > iso(new Date())) return 'Choisissez aujourd’hui ou une date passée. Pour plus tard : « Prévoir » dans Mois.';
       if (v.health && !v.payers.length) return 'Choisissez CPAM ou mutuelle.';
       const label = v.label.trim() || e.name, ref = v.health ? newId() : undefined;
       // la même ligne apparaît dans Santé › Remboursements
-      if (ref) put('refunds', ref, { label, who: v.who, date: iso(new Date()), paid: r2(a), secu: '', mut: '', budget: true, payers: v.payers });
-      B.move({ amount: -r2(a), label, kind: 'spend', env: e.id, ...(ref ? { ref } : {}) });
+      if (ref) put('refunds', ref, { label, who: v.who, date: v.date, paid: r2(a), secu: '', mut: '', budget: true, payers: v.payers });
+      B.move({ amount: -r2(a), label, kind: 'spend', env: e.id, date: v.date, ...(ref ? { ref } : {}) });
     },
   };
 }
 
+// ---------- montant réel d'une dépense variable ----------
+const txt = (n: number) => String(n).replace('.', ',');
+function realForm(f: B.Fixed, month: string, paid: boolean): FormSpec {
+  return {
+    title: f.name, ok: 'Confirmer', note: `Prévu le ${f.day} · ${B.isEstimate(f, month) ? 'estimation ' : ''}${euro(B.amountOf(f, month))}`,
+    init: { amount: txt(B.amountOf(f, month)), back: f.back ? txt(B.backOf(f, month)) : '', paid },
+    fields: [
+      { k: 'amount', label: 'Montant réel €', type: 'money' },
+      ...(f.back ? [{ k: 'back', label: `Remboursement ${f.back.name} attendu €`, type: 'money' as const }] : []),
+      { k: 'paid', label: 'Déjà passé sur le compte', type: 'check' },
+    ],
+    save: v => {
+      const a = num(v.amount), b = f.back ? num(v.back || 0) : 0;
+      if (!(a >= 0) || !(b >= 0)) return 'Vérifiez les montants.';
+      B.setReal(f, month, a, b);
+      if (v.paid) B.debit({ ...f, amount: a, ...(f.back ? { back: { ...f.back, amount: b } } : {}) }, month);
+    },
+  };
+}
+/** coche d'une dépense automatique : un montant encore estimé est demandé avant */
+const tickFixed = (open: Open, f: B.Fixed, month = B.curMonth()) => B.isEstimate(f, month) ? open(realForm(f, month, true)) : B.toggleFixed(f, month);
+function backReceived(open: Open, key: string, fid: string, name: string, expected: number) {
+  open({
+    title: name + ' : reçu', init: { amount: txt(expected) }, ok: 'Ajouter au solde', fields: [{ k: 'amount', label: 'Montant reçu €', type: 'money' }],
+    save: v => { const a = num(v.amount); if (!(a > 0)) return 'Indiquez un montant.'; B.move({ amount: r2(a), label: name, kind: 'fixback', ref: fid }, key); },
+  });
+}
+
 // ---------- accueil ----------
 function HomeView({ open, pay, split: openSplit, config }: { open: Open; pay: () => void; split: () => void; config: () => void }) {
-  const s = B.summary(), m = s.month, envs = B.envs(), all = B.moves();
+  const s = B.summary(), m = s.month, envs = B.envs(), all = B.moves(), d = B.money(m), caps = sum(envs, e => B.cap(e, m));
   const spends = all.filter(x => x.kind === 'spend' && x.month === m).sort((a, b) => b.t - a.t);
+  const pending = [
+    ...B.lates().map(x => ({ ...x, when: 'du mois précédent, pas encore passé' })),
+    ...B.fixed().filter(f => B.active(f, m) && B.isEstimate(f, m)).map(f => ({ f, month: m, when: 'prévu le ' + f.day })),
+  ];
   const correct = () => open({
     title: 'Mon solde bancaire', note: 'Recopiez le solde affiché par votre banque. Cochez d’abord les prélèvements et revenus déjà passés.',
-    init: { amount: String(s.balance).replace('.', ',') },
+    init: { amount: txt(s.balance) },
     fields: [{ k: 'amount', label: 'Solde actuel €' }],
     save: v => { const a = num(v.amount); if (!Number.isFinite(a)) return 'Indiquez le solde.'; if (r2(a - s.balance)) B.move({ amount: r2(a - s.balance), label: 'Correction du solde', kind: 'adjust' }); },
   });
   return (
     <>
       <section className="money-hero">
-        <div>Reste du mois</div><b>{euro(s.rest)}</b>
-        <p>Solde bancaire <strong>{euro(s.balance)}</strong> · à prélever <strong>{euro(s.due)}</strong></p>
+        <div>Solde bancaire</div><b>{euro(s.balance)}</b>
         <button className="wide" onClick={correct}>Corriger le solde</button>
       </section>
       {!B.opened() && <p className="alert">Pour commencer : ajoutez vos revenus et dépenses automatiques dans « Mois », lancez le mois avec « Salaire reçu », puis « Corriger le solde ».</p>}
       {list<B.Todo>('btodo').map(t => <div className="next" key={t.id} style={{ marginBottom: 8 }}><span className="grow">Virement à faire<br /><b>{euro(t.amount)} vers {t.to}</b></span><button className="go" onClick={() => remove('btodo', t.id)}>Fait</button></div>)}
       <button className="wide" style={{ marginBottom: 12 }} onClick={pay}>{B.opened() ? 'Salaire reçu : ouvrir le nouveau mois' : 'Salaire reçu : lancer ' + B.monthName(m)}</button>
       <Title icon="wallet" a="Mes" b="enveloppes" side={B.monthName(m)} />
-      <div className="row"><button className="grow" onClick={openSplit}>Répartir : {euro(B.money(m).free)}</button><button className="grow" onClick={config}>Configurer</button></div>
       <div className="envs">{envs.map(e => { const c = B.cap(e, m), left = r2(c - B.spent(e.id, m)); return (
         <button key={e.id} onClick={() => open(spendForm(e.id))} aria-label={`${e.name}, il reste ${euro(left)}, ajouter une dépense`}>
           <span>{e.name}</span><b className={left < 0 || (c > 0 && left < c * .15) ? 'low' : ''}>{euro(left)}</b><Gauge part={left} whole={c} /><small>sur {euro(c)}</small>
         </button>); })}</div>
+      <section className="card" style={{ marginTop: 12 }}>
+        <b>Pour répartir en début de mois</b>
+        {([['Revenus prévus', d.inc], ['− dépenses automatiques', d.auto], ...(d.bills ? [['− factures prévues', d.bills] as const] : []), ...(d.nanny ? [['− nounou', d.nanny] as const] : []), ['− épargne', d.saved]] as const).map(([n, v]) => <div className="row" style={{ margin: 0 }} key={n}><span className="grow">{n}</span><span>{euro(v)}</span></div>)}
+        <div className="row total"><b className="grow">Reste du mois à répartir</b><b>{euro(d.free)}</b></div>
+        <p className={d.free - caps < 0 ? 'alert' : 'muted'}>{d.free - caps < 0 ? 'Les enveloppes dépassent de ' + euro(caps - d.free) : 'dont pas encore dans une enveloppe : ' + euro(r2(d.free - caps))}</p>
+        <div className="row" style={{ margin: 0 }}><button className="grow" onClick={openSplit}>Répartir</button><button className="grow" onClick={config}>Configurer</button></div>
+      </section>
+      {pending.length > 0 && <section className="card"><Title icon="calendar" a="Montants" b="à confirmer" />
+        {pending.map(({ f, month, when }) => <div className="line" key={month + f.id}><span className="grow">{f.name}<br /><span className="muted">{when}</span></span><span>{B.isEstimate(f, month) ? '≈ ' : ''}{euro(B.amountOf(f, month))}</span>
+          <button onClick={() => open(realForm(f, month, month < m))}>Saisir</button></div>)}
+      </section>}
       {spends.length > 0 && <section className="card" style={{ marginTop: 12 }}><Title icon="calendar" a="Mes" b="dépenses" />
         {spends.map(x => <div className="line" key={x.id}><span className="grow">{x.label}<br /><span className="muted">{fr(x.date)} · {envs.find(e => e.id === x.env)?.name}</span></span><span>{euro(-x.amount)}</span>
           <button className="ghost" aria-label={`Supprimer ${x.label}`} onClick={() => {
@@ -108,23 +151,58 @@ function HomeView({ open, pay, split: openSplit, config }: { open: Open; pay: ()
   );
 }
 
+// ---------- calendrier ----------
+function Calendar({ open }: { open: Open }) {
+  const c = B.calendar();
+  const [sel, setSel] = useState(Math.max(1, c.today));
+  const day = Math.min(sel, c.days.length), here = c.events.filter(e => e.day === day);
+  const date = `${c.month}-${String(day).padStart(2, '0')}`, today = iso(new Date());
+  return (
+    <>
+      <div className="row"><h2 className="grow" style={{ margin: 0 }}>{B.monthName(c.month).replace(/^./, x => x.toUpperCase())}</h2><span className="muted">solde prévu chaque soir</span></div>
+      <div className="bcal">
+        {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x, i) => <small key={i}>{x}</small>)}
+        {Array.from({ length: c.first }, (_, i) => <span key={'v' + i} />)}
+        {c.days.map((bal, i) => { const d = i + 1, ev = c.events.filter(e => e.day === d); return (
+          <button key={d} aria-pressed={day === d} aria-label={`${d}, solde ${euro(bal)}`} className={[bal < 0 ? 'neg' : '', d === c.today ? 'now' : d < c.today ? 'past' : ''].join(' ')} onClick={() => setSel(d)}>
+            <b>{d}</b><i className={!ev.length ? '' : ev.some(e => e.amount > 0) ? 'in' : ev.some(e => e.estimate) ? 'est' : 'out'} /><span>{Math.round(bal).toLocaleString('fr-FR')}</span>
+          </button>); })}
+      </div>
+      <section className="card">
+        <div className="row" style={{ marginBottom: 4 }}><h3 className="grow" style={{ margin: 0 }}>Le {day}</h3><span>solde <b>{euro(c.days[day - 1])}</b></span></div>
+        {here.map(e => <div className="line" key={e.key}><span className="grow">{e.label}<br /><span className="muted">{e.note}</span></span><span style={e.amount > 0 ? { color: 'var(--green)' } : undefined}>{e.amount > 0 ? '+' : '−'}{e.estimate ? '≈ ' : ''}{euro(Math.abs(e.amount))}</span></div>)}
+        {!here.length && <p className="muted">Rien ce jour-là.</p>}
+        <button className="wide go" onClick={() => open(spendForm(B.envs()[0]?.id ?? '', date < today ? date : today))}>+ Dépense</button>
+      </section>
+      <p className="muted">Les prévisions se cochent dans « Mois ». Point vert : une rentrée ; point clair : un montant estimé.</p>
+    </>
+  );
+}
+
 // ---------- mois par mois ----------
 export function fixedForm(f?: B.Fixed, credit = false): FormSpec {
   return {
     title: f ? f.name : credit ? 'Nouveau crédit' : 'Dépense automatique', ok: f ? 'Enregistrer' : 'Ajouter',
-    init: { name: f?.name ?? '', amount: f ? String(f.amount).replace('.', ',') : '', day: f ? String(f.day) : '', credit: f ? !!f.total : credit, total: f?.total ? String(f.total) : '', done: f?.total ? String(B.paidCount(f)) : '0' },
+    init: { name: f?.name ?? '', amount: f ? txt(f.amount) : '', day: f ? String(f.day) : '', variable: !!f?.variable, refund: !!f?.back, refName: f?.back?.name ?? '', refDay: f?.back ? String(f.back.day) : '', refAmount: f?.back ? txt(f.back.amount) : '', credit: f ? !!f.total : credit, total: f?.total ? String(f.total) : '', done: f?.total ? String(B.paidCount(f)) : '0' },
     fields: [
-      { k: 'name', label: 'Libellé' }, { k: 'amount', label: 'Montant par mois €', type: 'money' }, { k: 'day', label: 'Jour du prélèvement (1 à 31)', type: 'money' },
+      { k: 'name', label: 'Libellé' }, { k: 'amount', label: 'Montant par mois (ou estimation) €', type: 'money' }, { k: 'day', label: 'Jour du prélèvement (1 à 31)', type: 'money' },
+      { k: 'variable', label: 'Le montant change chaque mois', type: 'check' },
+      { k: 'refund', label: 'Elle donne lieu à un remboursement', type: 'check' },
+      { k: 'refName', label: 'Nom du remboursement (ex. PAJE)', show: v => v.refund },
+      { k: 'refAmount', label: 'Montant attendu (ou estimation) €', type: 'money', show: v => v.refund },
+      { k: 'refDay', label: 'Jour d’arrivée prévu (1 à 31)', type: 'money', show: v => v.refund },
       { k: 'credit', label: 'Crédit ou paiement en plusieurs fois', type: 'check' },
       { k: 'total', label: 'Nombre de paiements (ex. 4, 24, 36)', type: 'money', show: v => v.credit },
       { k: 'done', label: 'Paiements déjà faits', type: 'money', show: v => v.credit },
     ],
     save: v => {
-      const a = num(v.amount), d = num(v.day), t = num(v.total), p = num(v.done || 0);
-      if (!v.name.trim() || !(a > 0) || !(Number.isInteger(d) && d >= 1 && d <= 31)) return 'Indiquez un libellé, un montant et un jour.';
+      const a = num(v.amount), d = num(v.day), t = num(v.total), p = num(v.done || 0), ra = num(v.refAmount), rd = num(v.refDay);
+      const isDay = (x: number) => Number.isInteger(x) && x >= 1 && x <= 31;
+      if (!v.name.trim() || !(a > 0) || !isDay(d)) return 'Indiquez un libellé, un montant et un jour.';
+      if (v.refund && (!v.refName.trim() || !(ra >= 0) || !isDay(rd))) return 'Complétez le nom, le montant et le jour du remboursement.';
       if (v.credit && !(Number.isInteger(t) && t >= 1 && Number.isInteger(p) && p >= 0 && p <= t)) return 'Vérifiez le nombre de paiements.';
       const ticked = f ? B.moves().filter(x => x.kind === 'fix' && x.ref === f.id).length : 0;
-      put('bfixed', f?.id ?? newId(), { name: v.name.trim(), amount: r2(a), day: d, ...(v.credit ? { total: t, before: p - ticked } : {}) });
+      put('bfixed', f?.id ?? newId(), { name: v.name.trim(), amount: r2(a), day: d, ...(v.variable ? { variable: true } : {}), ...(v.refund ? { back: { name: v.refName.trim(), day: rd, amount: r2(ra) } } : {}), ...(v.credit ? { total: t, before: p - ticked } : {}) });
     },
     del: f ? () => remove('bfixed', f.id) : undefined,
   };
@@ -132,12 +210,13 @@ export function fixedForm(f?: B.Fixed, credit = false): FormSpec {
 
 function incomeForm(i?: B.Income): FormSpec {
   return {
-    title: i ? i.name : 'Nouveau revenu', init: { name: i?.name ?? '', usual: i ? String(i.usual).replace('.', ',') : '' },
-    fields: [{ k: 'name', label: 'Libellé' }, { k: 'usual', label: 'Montant habituel par mois €', type: 'money' }],
+    title: i ? i.name : 'Nouveau revenu', init: { name: i?.name ?? '', usual: i ? txt(i.usual) : '', day: i?.day ? String(i.day) : '' },
+    fields: [{ k: 'name', label: 'Libellé' }, { k: 'usual', label: 'Montant habituel par mois €', type: 'money' }, { k: 'day', label: 'Jour d’arrivée prévu (1 à 31)', type: 'money' }],
     save: v => {
-      const a = num(v.usual);
+      const a = num(v.usual), d = num(v.day || 1);
+      if (!(Number.isInteger(d) && d >= 1 && d <= 31)) return 'Le jour va de 1 à 31.';
       if (!v.name.trim() || !(a >= 0)) return 'Indiquez un libellé et un montant.';
-      const next = { id: i?.id ?? newId(), name: v.name.trim(), usual: r2(a) }, all = B.incomes();
+      const next = { id: i?.id ?? newId(), name: v.name.trim(), usual: r2(a), day: d }, all = B.incomes();
       B.saveList('incomes', i ? all.map(x => x.id === i.id ? next : x) : [...all, next]);
     },
     del: i ? () => B.saveList('incomes', B.incomes().filter(x => x.id !== i.id)) : undefined,
@@ -149,9 +228,9 @@ function Months({ open }: { open: Open }) {
   const cur = B.curMonth(), m = B.addMonth(cur, k), now = k === 0, d = B.money(m), envs = B.envs(), caps = sum(envs, e => B.cap(e, m));
   const planned = B.plans().filter(p => p.month === m || (now && p.month < m && p.amount < 0 && !B.moved('plan-' + p.id)));
   const planForm: FormSpec = {
-    title: 'Prévoir pour ' + B.monthName(m), ok: 'Ajouter', init: { kind: 'in', label: '', amount: '' },
-    fields: [{ k: 'kind', label: 'Type', type: 'choice', options: [['in', 'Rentrée d’argent'], ['out', 'Facture']] }, { k: 'label', label: 'Libellé' }, { k: 'amount', label: 'Montant €', type: 'money' }],
-    save: v => { const a = num(v.amount); if (!v.label.trim() || !(a > 0)) return 'Indiquez un libellé et un montant.'; put('bplan', newId(), { month: m, label: v.label.trim(), amount: v.kind === 'in' ? r2(a) : -r2(a) }); },
+    title: 'Prévoir pour ' + B.monthName(m), ok: 'Ajouter', init: { kind: 'in', label: '', amount: '', day: '' },
+    fields: [{ k: 'kind', label: 'Type', type: 'choice', options: [['in', 'Rentrée d’argent'], ['out', 'Facture']] }, { k: 'label', label: 'Libellé' }, { k: 'amount', label: 'Montant €', type: 'money' }, { k: 'day', label: 'Jour prévu (1 à 31)', type: 'money' }],
+    save: v => { const a = num(v.amount), d = num(v.day || 1); if (!(Number.isInteger(d) && d >= 1 && d <= 31)) return 'Le jour va de 1 à 31.'; if (!v.label.trim() || !(a > 0)) return 'Indiquez un libellé et un montant.'; put('bplan', newId(), { month: m, label: v.label.trim(), amount: v.kind === 'in' ? r2(a) : -r2(a), day: d }); },
   };
   const Plan = ({ p }: { p: B.Plan }) => {
     const id = 'plan-' + p.id, done = !!B.moved(id);
@@ -162,7 +241,7 @@ function Months({ open }: { open: Open }) {
   return (
     <>
       <div className="row scroll">{Array.from({ length: 12 }, (_, i) => <button key={i} className={k === i ? 'on' : ''} onClick={() => setK(i)}>{new Date(B.addMonth(cur, i) + '-15T12:00').toLocaleDateString('fr-FR', { month: 'short' })}</button>)}</div>
-      <section className="money-hero"><div>Marge prévue · {B.monthName(m)}</div><b>{euro(r2(d.free - caps))}</b><p>revenus moins prélèvements, factures, nounou, épargne et enveloppes</p></section>
+      <section className="money-hero"><div>À répartir · {B.monthName(m)}</div><b>{euro(d.free)}</b><p>revenus prévus moins dépenses automatiques et épargne · pas encore en enveloppe : {euro(r2(d.free - caps))}</p></section>
       <div className="cols">
         <section className="card"><Title icon="wallet" a="Mes" b="revenus" side="touchez pour modifier" />
           {B.incomes().map(i => { const id = `inc-${m}-${i.id}`, got = B.moved(id); return (
@@ -172,13 +251,17 @@ function Months({ open }: { open: Open }) {
               save: v => { const a = num(v.amount); if (!(a > 0)) return 'Indiquez un montant.'; B.move({ amount: r2(a), label: i.name, kind: 'inc', ref: i.id }, id); },
             })} />}
               <button className="plain grow" onClick={() => open(incomeForm(i))}>{i.name}</button><span>{euro(got?.amount ?? i.usual)}</span></div>); })}
+          {B.fixed().filter(f => f.back && B.active(f, m)).map(f => { const id = `back-${m}-${f.id}`, got = !!B.moved(id); return (
+            <div className="line" key={id}>{now && <Tick on={got} label={f.back!.name} onClick={() => got ? remove('bmove', id) : backReceived(open, id, f.id, f.back!.name, B.backOf(f, m))} />}
+              <span className="grow">{f.back!.name}<br /><span className="muted">le {f.back!.day} · lié à {f.name}</span></span><span>{euro(B.backOf(f, m))}</span></div>); })}
           {planned.filter(p => p.amount > 0).map(p => <Plan key={p.id} p={p} />)}
           <button className="wide" onClick={() => open(incomeForm())}>Ajouter un revenu</button>
         </section>
         <section className="card"><Title icon="calendar" a="Dépenses" b="prévues" />
           {B.fixed().filter(f => B.active(f, m)).map(f => <div className="line" key={f.id}>
-            {now && <Tick on={!!B.moved(B.fixedId(f))} label={f.name} onClick={() => B.toggleFixed(f)} />}
-            <button className="plain grow" onClick={() => open(fixedForm(f))}>{f.name}<br /><span className="muted">le {f.day}{f.total ? ` · paiement ${B.paidCount(f) + (B.moved(B.fixedId(f)) ? 0 : 1) + k} sur ${f.total}` : ''}</span></button><span>{euro(f.amount)}</span></div>)}
+            {now && <Tick on={!!B.moved(B.fixedId(f))} label={f.name} onClick={() => tickFixed(open, f)} />}
+            <button className="plain grow" onClick={() => open(fixedForm(f))}>{f.name}<br /><span className="muted">le {f.day}{f.variable ? ' · variable' : ''}{f.total ? ` · paiement ${B.paidCount(f) + (B.moved(B.fixedId(f)) ? 0 : 1) + k} sur ${f.total}` : ''}</span></button>
+            {now && f.variable && !B.moved(B.fixedId(f)) ? <button onClick={() => open(realForm(f, m, false))}>{B.isEstimate(f, m) ? '≈ ' : ''}{euro(B.amountOf(f, m))}</button> : <span>{f.variable && B.isEstimate(f, m) ? '≈ ' : ''}{euro(B.amountOf(f, m))}</span>}</div>)}
           {d.nanny !== 0 && <div className="line"><span className="grow">Nounou<br /><span className="muted">après remboursement PAJE</span></span><span>{euro(d.nanny)}</span></div>}
           {planned.filter(p => p.amount < 0).map(p => <Plan key={p.id} p={p} />)}
           <p className="muted">+ épargne : {euro(d.saved)} · + enveloppes : {euro(caps)}</p>
@@ -244,29 +327,18 @@ function HealthRefunds() {
   );
 }
 
-function NannyRefunds({ open }: { open: Open }) {
-  const all = B.nannies();
-  const form: FormSpec = {
-    title: 'Paiement de la nounou', ok: 'Débiter le compte', init: { paid: '', expected: '' },
-    fields: [{ k: 'paid', label: 'Montant payé €', type: 'money' }, { k: 'expected', label: 'Remboursement PAJE attendu €', type: 'money' }],
-    save: v => {
-      const p = num(v.paid), e = num(v.expected);
-      if (!(p > 0) || !(e >= 0)) return 'Indiquez les deux montants.';
-      const id = newId();
-      put('bnanny', id, { month: B.curMonth(), date: iso(new Date()), paid: r2(p), expected: r2(e) });
-      B.move({ amount: -r2(p), label: 'Nounou', kind: 'nanny', ref: id });
-    },
-  };
+function LinkedRefunds({ open }: { open: Open }) {
+  const all = B.backs(), old = B.nannies();
   return (
     <>
-      <div className="next" style={{ marginBottom: 12 }}><span className="grow">PAJE attendue</span><b className="serif" style={{ fontSize: 26 }}>{euro(sum(all.filter(x => !B.moved('nan-' + x.id)), x => x.expected))}</b></div>
-      <button className="wide go" style={{ marginBottom: 12 }} onClick={() => open(form)}>J’ai payé la nounou</button>
-      {all.length > 0 && <section className="card">{all.map(x => { const id = 'nan-' + x.id, done = !!B.moved(id); return (
+      <div className="next" style={{ marginBottom: 12 }}><span className="grow">Attendu après paiement</span><b className="serif" style={{ fontSize: 26 }}>{euro(sum(all.filter(x => !B.moved(B.backId(x))), x => x.expected))}</b></div>
+      {!all.length && !old.length && <p className="muted">Dans « Mois », ajoutez par exemple le salaire de la nounou et cochez « Elle donne lieu à un remboursement ». Il apparaîtra ici une fois le paiement coché.</p>}
+      {all.length > 0 && <section className="card">{all.map(x => { const id = B.backId(x), got = B.moved(id); return (
+        <div className="line" key={x.id}><span className="grow">{x.name}<br /><span className="muted">{x.label} · {B.monthName(x.month)}</span></span><span>{euro(got?.amount ?? x.expected)}</span>
+          <button className={got ? 'on' : ''} aria-pressed={!!got} onClick={() => got ? remove('bmove', id) : backReceived(open, id, x.fid, x.name, x.expected)}>{got ? 'Reçu ✓' : 'Reçu ?'}</button></div>); })}</section>}
+      {old.length > 0 && <section className="card"><p className="muted">Anciens paiements de nounou</p>{old.map(x => { const id = 'nan-' + x.id, done = !!B.moved(id); return (
         <div className="line" key={x.id}><span className="grow">{B.monthName(x.month)}<br /><span className="muted">payé {euro(x.paid)}</span></span><span>{euro(x.expected)}</span>
-          <button className={done ? 'on' : ''} aria-pressed={done} onClick={() => done ? remove('bmove', id) : open({
-            title: 'PAJE reçue', init: { amount: String(x.expected).replace('.', ',') }, ok: 'Ajouter au solde', fields: [{ k: 'amount', label: 'Montant reçu €', type: 'money' }],
-            save: v => { const a = num(v.amount); if (!(a > 0)) return 'Indiquez un montant.'; put('bnanny', x.id, { month: x.month, date: x.date, paid: x.paid, expected: r2(a) }); B.move({ amount: r2(a), label: 'PAJE', kind: 'nannyIn', ref: x.id }, id); },
-          })}>{done ? 'Reçu ✓' : 'Reçu ?'}</button>
+          <button className={done ? 'on' : ''} aria-pressed={done} onClick={() => done ? remove('bmove', id) : B.move({ amount: x.expected, label: 'PAJE', kind: 'nannyIn', ref: x.id }, id)}>{done ? 'Reçu ✓' : 'Reçu ?'}</button>
           <button className="ghost" aria-label="Supprimer ce paiement" onClick={() => {
             if (!confirm('Supprimer ce paiement et le remettre sur le solde ?')) return;
             B.moves().filter(y => y.ref === x.id).forEach(y => remove('bmove', y.id)); remove('bnanny', x.id);
@@ -278,8 +350,8 @@ function Refunds({ open }: { open: Open }) {
   const [kind, setKind] = useState('health');
   return (
     <>
-      <div className="row">{[['health', 'Santé'], ['nanny', 'Nounou']].map(([id, n]) => <button key={id} className={kind === id ? 'on' : ''} onClick={() => setKind(id)}>{n}</button>)}</div>
-      {kind === 'health' ? <HealthRefunds /> : <NannyRefunds open={open} />}
+      <div className="row">{[['health', 'Santé'], ['linked', 'Nounou et autres']].map(([id, n]) => <button key={id} className={kind === id ? 'on' : ''} onClick={() => setKind(id)}>{n}</button>)}</div>
+      {kind === 'health' ? <HealthRefunds /> : <LinkedRefunds open={open} />}
     </>
   );
 }
@@ -361,6 +433,7 @@ function Pay({ close, done }: { close: () => void; done: () => void }) {
     const received = Object.entries(got).map(([id, v]) => [id, num(v)] as const);
     if (!received.length) return setError('Choisissez le salaire arrivé.');
     if (received.some(([, a]) => !(a > 0))) return setError('Indiquez le montant exact de chaque salaire.');
+    B.carryOver();
     put('budget', 'main', { month, opened: true });
     for (const [id, a] of received) B.move({ amount: r2(a), label: incomes.find(i => i.id === id)!.name, kind: 'inc', ref: id, month }, `inc-${month}-${id}`);
     goals.forEach((g, i) => {
@@ -443,7 +516,7 @@ function Config({ close }: { close: () => void }) {
   );
 }
 
-const VIEWS = ['Accueil', 'Mois', 'Crédits', 'Remboursements', 'Épargne'];
+const VIEWS = ['Accueil', 'Calendrier', 'Mois', 'Crédits', 'Remboursements', 'Épargne'];
 export default function Budget() {
   const [view, setView] = useState('Accueil');
   const [form, setForm] = useState<FormSpec | null>(null);
@@ -455,6 +528,7 @@ export default function Budget() {
         <button className="go" onClick={() => setForm(spendForm(B.envs()[0]?.id ?? ''))}>+ Dépense</button></div>
       <div className="row scroll">{VIEWS.map(v => <button key={v} className={view === v ? 'on' : ''} aria-label={v} onClick={() => setView(v)}>{v === 'Remboursements' ? 'Rembours.' : v}</button>)}</div>
       {view === 'Accueil' && <HomeView open={setForm} pay={() => setSheet('pay')} split={() => setSheet('split')} config={() => setSheet('config')} />}
+      {view === 'Calendrier' && <Calendar open={setForm} />}
       {view === 'Mois' && <Months open={setForm} />}
       {view === 'Crédits' && <Credits open={setForm} />}
       {view === 'Remboursements' && <Refunds open={setForm} />}
