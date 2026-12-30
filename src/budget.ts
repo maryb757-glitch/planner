@@ -112,12 +112,18 @@ export const backId = (b: Back) => `back-${b.month}-${b.fid}`;
 
 // ---------- épargne conseillée ----------
 /** montant à mettre de côté au mois « month » pour arriver à l'objectif avant le mois visé */
-export const need = (g: Goal, month: string) => g.aim > 0 ? Math.ceil(Math.max(0, g.aim - have(g.id)) / Math.max(1, diff(g.date, month))) : 0;
+// les virements faits à la main pendant le mois sont déduits de la part du mois
+const byHand = (month: string, goal?: string) => sum(list<Save>('bsave').filter(x => x.kind === 'manual' && x.month === month && (!goal || x.goal === goal)), x => x.amount);
+export function need(g: Goal, month: string) {
+  if (!(g.aim > 0)) return 0;
+  const done = byHand(month, g.id);
+  return r2(Math.max(0, Math.ceil(Math.max(0, g.aim - have(g.id) + done) / Math.max(1, diff(g.date, month))) - done));
+}
 export function saving(month: string) {
   const done = list<Save>('bsave').filter(x => x.kind === 'monthly' && x.month === month);
-  if (done.length) return sum(done, x => x.amount);
+  if (done.length) return r2(sum(done, x => x.amount) + byHand(month));
   const from = month === curMonth() ? nextSaving() : month;
-  return sum(goals(), g => need(g, from));
+  return r2(sum(goals(), g => need(g, from)) + byHand(month));
 }
 
 export const nannies = () => list<Nanny>('bnanny').sort((a, b) => b.date.localeCompare(a.date));
@@ -176,7 +182,8 @@ export function calendar() {
   }
   for (const x of lates()) wait('late-' + x.f.id, 0, x.f.name, -amountOf(x.f, x.month), isEstimate(x.f, x.month), 'du mois précédent');
   for (const b of backs()) if (b.month < m && !moved(backId(b))) wait(backId(b), 0, b.name, b.expected, false, 'du mois précédent');
-  if (!opened() && saving(m)) wait('saving', 0, 'Virement épargne', -saving(m));
+  const toSave = r2(saving(m) - byHand(m));
+  if (!opened() && toSave > 0) wait('saving', 0, 'Virement épargne', -toSave);
   for (const x of moves()) if (index(x.date) >= 0 && (x.date >= dates[0] || x.month === m))
     events.push({ key: x.id, day: index(x.date), label: x.label, amount: x.amount, done: true, note: x.date >= dates[0] ? 'passé' : 'passé le ' + x.date.slice(8) + '/' + x.date.slice(5, 7) });
   const bal = balance(), all = moves();

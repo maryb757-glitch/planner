@@ -123,6 +123,7 @@ function HomeView({ open, pay, split: openSplit, config }: { open: Open; pay: ()
       {!B.opened() && <p className="alert">Pour commencer : ajoutez vos revenus et dépenses automatiques dans « Mois », lancez le mois avec « Salaire reçu », puis « Corriger le solde ».</p>}
       {list<B.Todo>('btodo').map(t => <div className="next" key={t.id} style={{ marginBottom: 8 }}><span className="grow">Virement à faire<br /><b>{euro(t.amount)} vers {t.to}</b></span><button className="go" onClick={() => remove('btodo', t.id)}>Fait</button></div>)}
       <button className="wide" style={{ marginBottom: 12 }} onClick={pay}>{B.opened() ? 'Salaire reçu : ouvrir le nouveau mois' : 'Salaire reçu : lancer ' + B.monthName(m)}</button>
+      <button className="wide" style={{ marginBottom: 12 }} onClick={() => open(saveForm())}>Virement vers l’épargne</button>
       <Title icon="wallet" a="Mes" b="enveloppes" side={B.monthName(m)} />
       <div className="envs">{envs.map(e => { const c = B.cap(e, m), left = r2(c - B.spent(e.id, m)); return (
         <button key={e.id} onClick={() => open(spendForm(e.id))} aria-label={`${e.name}, il reste ${euro(left)}, ajouter une dépense`}>
@@ -401,6 +402,29 @@ function goalForm(g?: B.Goal): FormSpec {
     note: g && had > 0 ? 'Pour supprimer ce projet, débitez d’abord ce qu’il contient.' : undefined,
   };
 }
+// virement fait à la banque, du compte commun vers un compte d'épargne
+function saveForm(): FormSpec {
+  const goals = B.goals(), accounts = [...new Set(['Livret A', 'HelloBank', ...goals.map(g => g.account)])];
+  const of = (a: string) => goals.filter(g => g.account === a);
+  return {
+    title: 'Virement vers l’épargne', ok: 'Retirer du solde', note: 'Pour un virement qui n’est pas déjà dans « Virement à faire » : sinon touchez seulement « Fait », il est déjà retiré.',
+    init: { amount: '', account: accounts[0], date: iso(new Date()), ...Object.fromEntries(accounts.map(a => ['p:' + a, of(a)[0]?.id ?? ''])) },
+    fields: [
+      { k: 'amount', label: 'Montant €', type: 'money' },
+      { k: 'account', label: 'Vers', type: 'choice', options: accounts.map(a => [a, a]) },
+      ...accounts.filter(a => of(a).length).map(a => ({ k: 'p:' + a, label: 'Pour quel projet', type: 'choice' as const, options: of(a).map(g => [g.id, g.name] as [string, string]), show: (v: Vals) => v.account === a })),
+      { k: 'date', label: 'Date du virement', type: 'date' },
+    ],
+    save: v => {
+      const a = num(v.amount), g = of(v.account).find(x => x.id === v['p:' + v.account]);
+      if (!(a > 0)) return 'Indiquez un montant.';
+      if (!g) return 'Aucun projet sur ce compte : ajoutez-en un dans « Épargne ».';
+      if (!v.date || v.date > iso(new Date())) return 'Choisissez aujourd’hui ou une date passée.';
+      B.addSave(g.id, a, 'manual');
+      B.move({ amount: -r2(a), label: `Virement ${v.account} · ${g.name}`, kind: 'transfer', date: v.date });
+    },
+  };
+}
 function debitForm(g: B.Goal): FormSpec {
   const has = B.have(g.id);
   return {
@@ -426,6 +450,7 @@ function Savings({ open }: { open: Open }) {
     <>
       <div className="totals">{accounts.map(a => <div className="card" key={a}><div className="muted">{a}</div><div className="serif">{euro(sum(goals.filter(g => g.account === a), g => B.have(g.id)))}</div></div>)}</div>
       <div className="next" style={{ marginBottom: 12 }}><span className="grow">À mettre de côté chaque mois</span><b className="serif" style={{ fontSize: 26 }}>{euro(sum(goals, g => B.need(g, next)))}</b></div>
+      <button className="wide go" style={{ marginBottom: 12 }} onClick={() => open(saveForm())}>Virement vers l’épargne</button>
       <div className="cols">{goals.map(g => { const h = B.have(g.id), n = B.need(g, next); return (
         <section className="card" key={g.id}>
           <div className="row" style={{ marginBottom: 4 }}><span className="grow"><b>{g.name}</b><br /><span className="muted">{g.account}</span></span><span>{euro(h)}{g.aim > 0 && ` / ${euro(g.aim)}`}</span></div>
