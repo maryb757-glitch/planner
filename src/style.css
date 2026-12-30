@@ -438,3 +438,7 @@ button:disabled{opacity:.45}
 .a-stop h3{margin:0;font-size:22px}
 .a-end{text-align:center;font-style:italic;font-size:24px;color:var(--green)}
 .a-error{min-height:20px;color:#8a3f26}
+
+/* iPhone : sous 16 px, Safari zoome à chaque saisie */
+input,select,textarea{font-size:16px!important}
+.pin textarea{font-size:19px!important}
