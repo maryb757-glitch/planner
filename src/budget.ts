@@ -145,31 +145,44 @@ export function summary() {
 
 // ---------- calendrier : solde prévu chaque soir ----------
 export type Event = { key: string; day: number; label: string; amount: number; done: boolean; estimate?: boolean; note?: string };
-const dayIn = (m: string, date: string) => date.slice(0, 7) === m ? Number(date.slice(8)) : date < m ? 1 : 31;
+/** jour où commence le budget : 28 veut dire que janvier va du 28 décembre au 27 janvier */
+export const startDay = () => get<{ start?: number }>('budget', 'cycle', {}).start ?? 1;
+/** date réelle d'un « jour du mois » à l'intérieur du budget du mois m */
+function dateIn(m: string, d: number) {
+  const S = startDay(), month = S > 1 && d >= S ? addMonth(m, -1) : m;
+  const [y, mo] = month.split('-').map(Number);
+  return `${month}-${String(Math.max(1, Math.min(new Date(y, mo, 0).getDate(), d))).padStart(2, '0')}`;
+}
+export function period(m: string) {
+  const first = dateIn(m, startDay()), after = dateIn(addMonth(m, 1), startDay()), dates: string[] = [];
+  for (const d = new Date(first + 'T12:00'); iso(d) < after; d.setDate(d.getDate() + 1)) dates.push(iso(d));
+  return dates;
+}
 export function calendar() {
-  const m = curMonth(), [y, mo] = m.split('-').map(Number), length = new Date(y, mo, 0).getDate();
-  const today = iso(new Date()), thisMonth = today.slice(0, 7);
-  const T = thisMonth === m ? Number(today.slice(8)) : thisMonth < m ? 0 : length;
-  const clamp = (d: number) => Math.min(length, Math.max(1, d));
+  const m = curMonth(), dates = period(m), length = dates.length, today = iso(new Date());
+  const at = dates.indexOf(today), T = at >= 0 ? at : today < dates[0] ? -1 : length - 1;
+  const index = (date: string) => date < dates[0] ? 0 : dates.indexOf(date);
   const events: Event[] = [];
   // prévu : pas encore passé sur le compte ; un retard est reporté à aujourd'hui
-  const wait = (key: string, day: number, label: string, amount: number, estimate = false, note = 'prévu') =>
-    events.push({ key, day: clamp(Math.max(day, T)), label, amount, done: false, estimate, note: day < T ? 'en retard, pas encore coché' : note });
-  for (const i of incomes()) if (!moved(`inc-${m}-${i.id}`) && i.usual) wait(i.id, i.day ?? 1, i.name, i.usual);
-  for (const p of plans()) if ((p.month === m || (p.month < m && p.amount < 0)) && !moved('plan-' + p.id)) wait(p.id, p.month === m ? p.day ?? 1 : 1, p.label, p.amount);
+  const wait = (key: string, d: number, label: string, amount: number, estimate = false, note = 'prévu') => {
+    const i = d ? Math.max(0, index(dateIn(m, d))) : 0;
+    events.push({ key, day: Math.max(i, T, 0), label, amount, done: false, estimate, note: d && i < T ? 'en retard, pas encore coché' : note });
+  };
+  for (const i of incomes()) if (!moved(`inc-${m}-${i.id}`) && i.usual) wait(i.id, i.day ?? startDay(), i.name, i.usual);
+  for (const p of plans()) if ((p.month === m || (p.month < m && p.amount < 0)) && !moved('plan-' + p.id)) wait(p.id, p.month === m ? p.day ?? startDay() : 0, p.label, p.amount);
   for (const f of fixed()) if (active(f, m)) {
     if (!moved(fixedId(f, m))) wait(f.id, f.day, f.name, -amountOf(f, m), isEstimate(f, m), isEstimate(f, m) ? 'estimation' : 'prévu');
     if (f.back && !moved(`back-${m}-${f.id}`)) wait('back-' + f.id, f.back.day, f.back.name, backOf(f, m), !!f.variable && real(f, m).back === undefined);
   }
-  for (const x of lates()) wait('late-' + x.f.id, 1, x.f.name, -amountOf(x.f, x.month), isEstimate(x.f, x.month), 'du mois précédent');
-  for (const b of backs()) if (b.month < m && !moved(backId(b))) wait(backId(b), 1, b.name, b.expected, false, 'du mois précédent');
-  if (!opened() && saving(m)) wait('saving', 1, 'Virement épargne', -saving(m));
-  for (const x of moves()) if (dayIn(m, x.date) <= length && (x.date.slice(0, 7) === m || x.month === m))
-    events.push({ key: x.id, day: clamp(dayIn(m, x.date)), label: x.label, amount: x.amount, done: true, note: x.date.slice(0, 7) === m ? 'passé' : 'passé le ' + x.date.slice(8) + '/' + x.date.slice(5, 7) });
+  for (const x of lates()) wait('late-' + x.f.id, 0, x.f.name, -amountOf(x.f, x.month), isEstimate(x.f, x.month), 'du mois précédent');
+  for (const b of backs()) if (b.month < m && !moved(backId(b))) wait(backId(b), 0, b.name, b.expected, false, 'du mois précédent');
+  if (!opened() && saving(m)) wait('saving', 0, 'Virement épargne', -saving(m));
+  for (const x of moves()) if (index(x.date) >= 0 && (x.date >= dates[0] || x.month === m))
+    events.push({ key: x.id, day: index(x.date), label: x.label, amount: x.amount, done: true, note: x.date >= dates[0] ? 'passé' : 'passé le ' + x.date.slice(8) + '/' + x.date.slice(5, 7) });
   const bal = balance(), all = moves();
-  const days = Array.from({ length }, (_, k) => {
-    const d = k + 1, end = `${m}-${String(d).padStart(2, '0')}`;
-    return d >= T ? r2(bal + sum(events.filter(e => !e.done && e.day <= d), e => e.amount)) : r2(bal - sum(all.filter(x => x.date > end && x.kind !== 'adjust'), x => x.amount));
-  });
-  return { month: m, today: T, first: (new Date(y, mo - 1, 1).getDay() + 6) % 7, days, events };
+  // une correction de solde n'est pas un mouvement du jour : elle vaut aussi pour les jours passés
+  const days = dates.map((date, d) => T >= 0 && d < T || (T === length - 1 && today > date)
+    ? r2(bal - sum(all.filter(x => x.date > date && x.kind !== 'adjust'), x => x.amount))
+    : r2(bal + sum(events.filter(e => !e.done && e.day <= d), e => e.amount)));
+  return { month: m, today: T, first: (new Date(dates[0] + 'T12:00').getDay() + 6) % 7, dates, days, events };
 }

@@ -151,28 +151,52 @@ function HomeView({ open, pay, split: openSplit, config }: { open: Open; pay: ()
   );
 }
 
+// ---------- rentrée reçue, sans dépense liée ----------
+function gotForm(date = iso(new Date())): FormSpec {
+  return {
+    title: 'Argent reçu', ok: 'Ajouter au solde', note: 'Remboursement, cadeau, vente… S’il est déjà compté dans le solde que vous avez corrigé, ne l’ajoutez pas.',
+    init: { label: '', amount: '', date },
+    fields: [{ k: 'label', label: 'Libellé (ex. Mutuelle)' }, { k: 'amount', label: 'Montant €', type: 'money' }, { k: 'date', label: 'Reçu le', type: 'date' }],
+    save: v => {
+      const a = num(v.amount), label = v.label.trim();
+      if (!label || !(a > 0)) return 'Indiquez un libellé et un montant.';
+      if (!v.date || v.date > iso(new Date())) return 'Choisissez aujourd’hui ou une date passée.';
+      const id = newId(), month = B.curMonth();
+      put('bplan', id, { month, label, amount: r2(a), day: Number(v.date.slice(8)) });
+      B.move({ amount: r2(a), label, kind: 'plan', ref: id, date: v.date }, 'plan-' + id);
+    },
+  };
+}
+
 // ---------- calendrier ----------
+const shortDate = (d: string) => new Date(d + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+const startForm = (): FormSpec => ({
+  title: 'Début de mon budget', note: 'Le jour où arrive habituellement le salaire. Avec 28, le budget de janvier va du 28 décembre au 27 janvier.',
+  init: { start: String(B.startDay()) }, fields: [{ k: 'start', label: 'Jour (1 à 28)', type: 'money' }],
+  save: v => { const d = num(v.start); if (!(Number.isInteger(d) && d >= 1 && d <= 28)) return 'Choisissez un jour de 1 à 28.'; put('budget', 'cycle', { start: d }); },
+});
 function Calendar({ open }: { open: Open }) {
   const c = B.calendar();
-  const [sel, setSel] = useState(Math.max(1, c.today));
-  const day = Math.min(sel, c.days.length), here = c.events.filter(e => e.day === day);
-  const date = `${c.month}-${String(day).padStart(2, '0')}`, today = iso(new Date());
+  const [sel, setSel] = useState(Math.max(0, c.today));
+  const day = Math.min(sel, c.days.length - 1), here = c.events.filter(e => e.day === day);
+  const date = c.dates[day], today = iso(new Date()), past = date < today ? date : today;
   return (
     <>
       <div className="row"><h2 className="grow" style={{ margin: 0 }}>{B.monthName(c.month).replace(/^./, x => x.toUpperCase())}</h2><span className="muted">solde prévu chaque soir</span></div>
+      <button className="wide" style={{ margin: '0 0 10px' }} onClick={() => open(startForm())}>Du {shortDate(c.dates[0])} au {shortDate(c.dates[c.dates.length - 1])} · modifier</button>
       <div className="bcal">
         {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map((x, i) => <small key={i}>{x}</small>)}
         {Array.from({ length: c.first }, (_, i) => <span key={'v' + i} />)}
-        {c.days.map((bal, i) => { const d = i + 1, ev = c.events.filter(e => e.day === d); return (
-          <button key={d} aria-pressed={day === d} aria-label={`${d}, solde ${euro(bal)}`} className={[bal < 0 ? 'neg' : '', d === c.today ? 'now' : d < c.today ? 'past' : ''].join(' ')} onClick={() => setSel(d)}>
-            <b>{d}</b><i className={!ev.length ? '' : ev.some(e => e.amount > 0) ? 'in' : ev.some(e => e.estimate) ? 'est' : 'out'} /><span>{Math.round(bal).toLocaleString('fr-FR')}</span>
+        {c.dates.map((d, i) => { const ev = c.events.filter(e => e.day === i), bal = c.days[i]; return (
+          <button key={d} data-date={d} aria-pressed={day === i} aria-label={`${shortDate(d)}, solde ${euro(bal)}`} className={[bal < 0 ? 'neg' : '', i === c.today ? 'now' : i < c.today ? 'past' : ''].join(' ')} onClick={() => setSel(i)}>
+            <b>{i === 0 || d.endsWith('-01') ? shortDate(d) : Number(d.slice(8))}</b><i className={!ev.length ? '' : ev.some(e => e.amount > 0) ? 'in' : ev.some(e => e.estimate) ? 'est' : 'out'} /><span>{Math.round(bal).toLocaleString('fr-FR')}</span>
           </button>); })}
       </div>
       <section className="card">
-        <div className="row" style={{ marginBottom: 4 }}><h3 className="grow" style={{ margin: 0 }}>Le {day}</h3><span>solde <b>{euro(c.days[day - 1])}</b></span></div>
+        <div className="row" style={{ marginBottom: 4 }}><h3 className="grow" style={{ margin: 0 }}>Le {shortDate(date)}</h3><span>solde <b>{euro(c.days[day])}</b></span></div>
         {here.map(e => <div className="line" key={e.key}><span className="grow">{e.label}<br /><span className="muted">{e.note}</span></span><span style={e.amount > 0 ? { color: 'var(--green)' } : undefined}>{e.amount > 0 ? '+' : '−'}{e.estimate ? '≈ ' : ''}{euro(Math.abs(e.amount))}</span></div>)}
         {!here.length && <p className="muted">Rien ce jour-là.</p>}
-        <button className="wide go" onClick={() => open(spendForm(B.envs()[0]?.id ?? '', date < today ? date : today))}>+ Dépense</button>
+        <div className="row" style={{ margin: '8px 0 0' }}><button className="go grow" onClick={() => open(spendForm(B.envs()[0]?.id ?? '', past))}>+ Dépense</button><button className="grow" onClick={() => open(gotForm(past))}>+ Rentrée</button></div>
       </section>
       <p className="muted">Les prévisions se cochent dans « Mois ». Point vert : une rentrée ; point clair : un montant estimé.</p>
     </>
@@ -256,6 +280,7 @@ function Months({ open }: { open: Open }) {
               <span className="grow">{f.back!.name}<br /><span className="muted">le {f.back!.day} · lié à {f.name}</span></span><span>{euro(B.backOf(f, m))}</span></div>); })}
           {planned.filter(p => p.amount > 0).map(p => <Plan key={p.id} p={p} />)}
           <button className="wide" onClick={() => open(incomeForm())}>Ajouter un revenu</button>
+          {now && <button className="wide" onClick={() => open(gotForm())}>Argent reçu (mutuelle, autre)</button>}
         </section>
         <section className="card"><Title icon="calendar" a="Dépenses" b="prévues" />
           {B.fixed().filter(f => B.active(f, m)).map(f => <div className="line" key={f.id}>
