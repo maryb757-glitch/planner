@@ -466,3 +466,21 @@ input,select,textarea{font-size:16px!important}
 .todo .late{font-size:13px;color:#9a4a32}
 .due{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;color:var(--soft)}
 .due input{flex:1;min-width:0;margin:0}
+
+/* semaine en emploi du temps */
+.tt{padding:8px 6px}
+.tt-scroll{overflow-x:auto;position:relative;-webkit-overflow-scrolling:touch}
+.tt-grid{display:grid;column-gap:3px}
+.tt-corner{position:sticky;left:0;z-index:3;background:var(--card)}
+.tt-grid button{min-height:0;min-width:0;border:0;color:var(--ink);border-radius:8px}
+.tt-head{padding:6px 0;background:transparent;font-size:12px;text-transform:capitalize}
+.tt-head b{font:500 20px var(--serif)}
+.tt-head small{display:block;font-size:9px;color:var(--soft);text-transform:none}
+.tt-grid .tt-head.now{background:#E9DFD0}
+.tt-all{display:flex;flex-direction:column;gap:2px;padding-bottom:3px}
+.tt-grid .tt-all button{padding:3px 4px;border-left:3px solid;border-radius:5px;font-size:10px;line-height:1.2;text-align:left;overflow-wrap:anywhere}
+.tt-hours{position:sticky;left:0;z-index:3;background:var(--card)}
+.tt-hours span{position:absolute;right:3px;font-size:10px;color:var(--soft)}
+.tt-col{position:relative;border-top:1px solid var(--line);background:repeating-linear-gradient(transparent 0 43px,#b5a79533 43px 44px)}
+.tt-col.now{background-color:#F3EAD9}
+.tt-grid .tt-block{position:absolute;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:1px;padding:3px 4px;overflow:hidden;border-left:3px solid;border-radius:6px;font-size:10px;line-height:1.2;text-align:left;overflow-wrap:anywhere}
