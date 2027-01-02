@@ -478,9 +478,10 @@ input,select,textarea{font-size:16px!important}
 .tt-head small{display:block;font-size:9px;color:var(--soft);text-transform:none}
 .tt-grid .tt-head.now{background:#E9DFD0}
 .tt-all{display:flex;flex-direction:column;gap:2px;padding-bottom:3px}
-.tt-grid .tt-all button{padding:3px 4px;border-left:3px solid;border-radius:5px;font-size:10px;line-height:1.2;text-align:left;overflow-wrap:anywhere}
+.tt-grid .tt-all button{display:block;padding:3px 4px;border-left:3px solid;border-radius:5px;font-size:10px;line-height:1.2;text-align:left;overflow-wrap:anywhere}
 .tt-hours{position:sticky;left:0;z-index:3;background:var(--card)}
 .tt-hours span{position:absolute;right:3px;font-size:10px;color:var(--soft)}
-.tt-col{position:relative;border-top:1px solid var(--line);background:repeating-linear-gradient(transparent 0 43px,#b5a79533 43px 44px)}
+.tt-col{position:relative;border-top:1px solid var(--line);background:repeating-linear-gradient(transparent 0 31px,#b5a79533 31px 32px)}
 .tt-col.now{background-color:#F3EAD9}
 .tt-grid .tt-block{position:absolute;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;gap:1px;padding:3px 4px;overflow:hidden;border-left:3px solid;border-radius:6px;font-size:10px;line-height:1.2;text-align:left;overflow-wrap:anywhere}
+.row button.on .dot{box-shadow:0 0 0 1.5px #FBF8F1}

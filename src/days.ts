@@ -19,7 +19,12 @@ function firstWeek(h: Holiday, date: string) {
   while (d.getDay() !== 1) d.setDate(d.getDate() + 1);
   return date >= iso(d) && date <= iso(addDays(d, 4));
 }
+/** vacances ou absence d'un membre : remplace son emploi du temps pendant ces jours */
+export type Leave = { id: string; who: string; label: string; from: string; to: string };
+export const leaves = () => list<Leave>('leaves').sort((a, b) => a.from.localeCompare(b.from));
 export function slotsFor(m: Member, date: string): Slot[] {
+  const away = leaves().find(l => l.who === m.id && date >= l.from && date <= l.to);
+  if (away) return [{ s: '', e: '', l: away.label }];
   const day = String(parse(date).getDay());
   const h = holidayOn(date);
   if (!h || m.holidayRule === 'same') return m.school[day] ?? [];

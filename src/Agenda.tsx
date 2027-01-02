@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { newId, put, remove } from './store';
-import { addDays, eventsOn, fmt, holidayOn, iso, members, parse, slotsFor, type Event, type Member, type Slot } from './days';
+import { addDays, eventsOn, fmt, holidayOn, iso, leaves, members, parse, slotsFor, type Event, type Member, type Slot } from './days';
 import { Sheet } from './ui';
 import { Hero } from './deco';
 import WeekGrid from './WeekGrid';
@@ -61,6 +61,27 @@ function EventForm({ value, apple, ical, close }: { value: Event; apple?: CalEve
   );
 }
 
+function LeaveForm({ close }: { close: () => void }) {
+  const family = members(), today = iso(new Date());
+  const [who, setWho] = useState(family[0]?.id ?? ''), [label, setLabel] = useState('Vacances'), [from, setFrom] = useState(today), [to, setTo] = useState(today), [error, setError] = useState('');
+  const past = leaves().filter(l => l.to >= today);
+  const day = (x: string) => fmt(parse(x), { day: 'numeric', month: 'short' });
+  return (
+    <Sheet title="Vacances ou absence" close={close}>
+      <p className="muted">L’emploi du temps habituel est remplacé pendant ces jours, puis revient tout seul.</p>
+      <div className="row">{family.map(m => <button key={m.id} className={who === m.id ? 'on' : ''} aria-pressed={who === m.id} onClick={() => setWho(m.id)}>{m.name}</button>)}</div>
+      <form onSubmit={e => { e.preventDefault(); if (!who || !from || to < from) return setError('La date de fin doit suivre la date de début.'); put('leaves', newId(), { who, label: label.trim() || 'Vacances', from, to }); close(); }}>
+        <input aria-label="Motif" placeholder="Vacances, congé, maladie…" value={label} onChange={e => setLabel(e.target.value)} />
+        <label className="muted">Du<input type="date" value={from} onChange={e => { setFrom(e.target.value); if (to < e.target.value) setTo(e.target.value); setError(''); }} /></label>
+        <label className="muted">Au (inclus)<input type="date" min={from} value={to} onChange={e => { setTo(e.target.value); setError(''); }} /></label>
+        {error && <p className="alert">{error}</p>}
+        <button className="go wide" type="submit">Enregistrer</button>
+      </form>
+      {past.map(l => <div className="row" style={{ margin: 0 }} key={l.id}><span className="grow">{family.find(m => m.id === l.who)?.name} · {l.label}<br /><span className="muted">du {day(l.from)} au {day(l.to)}</span></span><button className="ghost" aria-label={`Supprimer ${l.label}`} onClick={() => remove('leaves', l.id)}>×</button></div>)}
+    </Sheet>
+  );
+}
+
 function ScheduleForm({ member, close }: { member: Member; close: () => void }) {
   const [mode, setMode] = useState<'school' | 'holiday'>('school');
   const [m, setM] = useState(member);
@@ -93,6 +114,7 @@ export default function Agenda() {
   const open = (local: Event) => setEdit({ local });
   const openApple = (a: CalEvent) => { const s = span(a); setEdit({ apple: a, local: { id: a.id, title: a.title, date: s.first, time: s.time, who: '', repeat: '' } }); };
   const [who, setWho] = useState<Member | null>(null);
+  const [away, setAway] = useState(false);
   const d = parse(date);
   const monday = addDays(d, -((d.getDay() + 6) % 7));
   const step = (n: number) => setDate(iso(view === 'month' ? new Date(d.getFullYear(), d.getMonth() + n, 1, 12) : addDays(d, n * (view === 'week' ? 7 : 1))));
@@ -131,14 +153,18 @@ export default function Agenda() {
         {Array.from({ length: count }, (_, i) => { const day = iso(addDays(first, i)); return (
           <button key={day} className={day === iso(new Date()) ? 'on' : holidayOn(day) ? 'hol' : ''} onClick={() => { setDate(day); setView('day'); }}>{i + 1}<span style={{ fontSize: 9, lineHeight: '8px' }}>{eventsOn(day).length || calOn(ical.events, day).length ? '●' : ' '}</span></button>); })}
       </div></section>}
+      {view === 'week' && members().length > 0 && <button className="wide" style={{ marginBottom: 10 }} onClick={() => setAway(true)}>Vacances ou absence de quelqu’un</button>}
       {view === 'week' && <WeekGrid monday={monday} ical={ical} open={open} openApple={openApple} openDay={day => { setDate(day); setView('day'); }} />}
       {view === 'day' && <DayBlock day={date} />}
       <button className="go wide" onClick={() => open({ id: newId(), title: '', date, time: '', who: '', repeat: '' })}>Ajouter un rendez-vous</button>
       <section className="card" style={{ marginTop: 14 }}><h2>Emplois <em>du temps</em></h2>
         {members().length === 0 && <p className="muted">Importez vos données dans Réglages.</p>}
         <div className="row">{members().map(m => <button key={m.id} onClick={() => setWho(m)}><span className="dot" style={{ background: m.color }} />{m.name}</button>)}</div>
+        <p className="muted">Touchez un prénom pour modifier sa semaine habituelle.</p>
+        {members().length > 0 && <button className="go wide" onClick={() => setAway(true)}>Vacances ou absence</button>}
       </section>
       {edit && <EventForm value={edit.local} apple={edit.apple} ical={ical} close={() => setEdit(null)} />}
+      {away && <LeaveForm close={() => setAway(false)} />}
       {who && <ScheduleForm member={who} close={() => setWho(null)} />}
     </>
   );
