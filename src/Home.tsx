@@ -7,6 +7,7 @@ import { Outfit, type Look } from './wardrobe';
 import { calOn, useICloud } from './icloud';
 import { euro, summary } from './budget';
 import { Hero, Svg, Title } from './deco';
+import Todo from './Todo';
 import { dayNumber, moon, sign, weekNumber } from './moon';
 
 const icon = (code: number) => code <= 1 ? 'sun' : code === 2 ? 'meteo' : code < 51 ? 'cloud' : 'rain';
@@ -95,26 +96,6 @@ type Day = { water: number; vitamins?: boolean; taken?: string[]; mood?: number 
 const readDay = (d: string) => get<Day>('days', d, { water: 0 });
 const patch = (d: string, p: Partial<Day>) => put('days', d, { ...readDay(d), ...p });
 
-function Water({ today }: { today: string }) {
-  const n = readDay(today).water, goal = get('settings', 'water', 8);
-  const set = (v: number) => patch(today, { water: Math.max(0, v) });
-  return (
-    <section className="card">
-      <Title icon="drop" a="Mon" b="eau" side={`objectif ${(goal / 4).toFixed(2).replace('.', ',')} L`} />
-      <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
-        <div className="carafe" aria-hidden="true"><i /><div><span style={{ height: Math.min(100, (n / goal) * 100) + '%' }} /></div></div>
-        <div className="grow">
-          <div className="serif" style={{ fontSize: 40, lineHeight: 1 }}>{(n / 4).toFixed(2).replace('.', ',')} L</div>
-          <p className="muted">{n >= goal ? 'Objectif atteint, bravo.' : `Encore ${goal - n} verre${goal - n > 1 ? 's' : ''} aujourd’hui`}</p>
-          <div className="row" style={{ margin: 0 }}><button aria-label="Enlever un verre" onClick={() => set(n - 1)}>−</button><button className="go" onClick={() => set(n + 1)}>+ un verre</button></div>
-        </div>
-      </div>
-      <div className="glasses">{Array.from({ length: Math.max(goal, n) }, (_, i) => <button key={i} aria-label={`Verre ${i + 1}`} aria-pressed={i < n} onClick={() => set(n === i + 1 ? i : i + 1)}><span><i style={{ height: i < n ? '78%' : 0 }} /></span></button>)}</div>
-      <div className="row" style={{ margin: 0 }}><span className="muted grow">Objectif (verres de 25 cl)</span><button aria-label="Baisser l’objectif" onClick={() => put('settings', 'water', Math.max(4, goal - 1))}>−</button><button aria-label="Augmenter l’objectif" onClick={() => put('settings', 'water', Math.min(12, goal + 1))}>+</button></div>
-    </section>
-  );
-}
-
 const TINTS = ['#B18B68', '#d8b25e', '#8fa68a', '#c98f86'];
 function Vitamins({ today }: { today: string }) {
   const all = list<{ name: string; who?: string; when?: string }>('vitamins').sort((a, b) => a.name.localeCompare(b.name));
@@ -171,7 +152,7 @@ export default function Home({ go, wake }: { go: (t: string) => void; wake: () =
           <Title icon="wallet" a="Mon" b="budget" />
           <div className="row" style={{ margin: 0 }}><span className="grow"><span className="muted">Solde bancaire</span><br /><span className="serif" style={{ fontSize: 30 }}>{euro(summary().balance)}</span></span><button onClick={() => go('budget')}>Budget</button></div>
         </section>
-        <Water today={today} />
+        <Todo today={today} />
         <Vitamins today={today} />
         <Mood today={today} />
         <section className="card" style={{ textAlign: 'center' }}>
