@@ -6,7 +6,7 @@ type Shop = { id: string; name: string; kind: string; places: string[]; items: I
 
 const OUTINGS = [['mtp', 'Polygone Montpellier'], ['bez', 'Polygone Béziers'], ['ody', 'Odysseum']];
 const PLACES = [['q', 'Quotidien'], ...OUTINGS];
-const KINDS = [['flacons', 'Flacons'], ['courses', 'Courses'], ['bazar', 'Bazar'], ['pharma', 'Pharmacie'], ['livres', 'Livres'], ['viande', 'Boucherie'], ['mode', 'Mode']];
+const KINDS = [['flacons', 'Flacons'], ['courses', 'Courses'], ['bazar', 'Bazar'], ['pharma', 'Pharmacie'], ['livres', 'Livres'], ['viande', 'Boucherie'], ['mode', 'Mode'], ['meubles', 'Ameublement'], ['puericulture', 'Puériculture'], ['jouets', 'Jouets'], ['beaute', 'Beauté']];
 const img = (kind: string) => `/shop-${kind}.webp`;
 
 // les magasins de départ : rien n'est écrit tant qu'on ne les modifie pas, pour ne jamais écraser un autre appareil
